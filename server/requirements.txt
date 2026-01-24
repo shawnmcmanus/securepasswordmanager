@@ -5,4 +5,3 @@ pydantic==2.12.5
 sqlalchemy==2.0.21
 psycopg2-binary==2.9.9
 argon2-cffi==23.1.0
-

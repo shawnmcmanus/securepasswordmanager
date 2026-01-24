@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 const API_URL = import.meta.env.VITE_API_URL;
 
 function App() {
-    const [status, setStatus] = useState("loading...");
-    const [database, setDatabase] = useState("loading...");
+  const [status, setStatus] = useState("loading...");
+  const [database, setDatabase] = useState("loading...");
 
     useEffect(() => {
     fetch(`${API_URL}/health`)
