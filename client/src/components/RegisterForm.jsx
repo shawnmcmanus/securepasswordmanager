@@ -99,7 +99,7 @@ function RegisterForm() {
             onChange={(e) => setPassword(e.target.value)}
             required
             style={{
-              width: '102%',
+              width: '100%',
               padding: '0.875rem',
               border: '1px solid #ddd',
               borderRadius: '6px',
@@ -120,11 +120,11 @@ function RegisterForm() {
               transform: 'translateY(-50%)',
               background: 'none',
               border: 'none',
-              color: '#666',
+              color: '#0a6c30ff',
               cursor: 'pointer'
             }}
           >
-            {showPassword ? '🙈' : '👁️'}
+            {showPassword ? 'Hide' : 'Show'}
           </button>
         </div>
         
