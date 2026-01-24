@@ -1,0 +1,71 @@
+/* Page container */
+.register-page {
+  max-width: 480px; /* adjust if needed */
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+/* Card */
+.register-card {
+  background: white;
+  padding: 2.5rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Header */
+.register-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.register-icon {
+  width: 64px;
+  height: 64px;
+  background: #28a745;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1rem;
+  color: white;
+  font-size: 1.5rem;
+}
+
+.register-header h2 {
+  margin-bottom: 0.5rem;
+  color: #333;
+}
+
+.register-header p {
+  color: #666;
+}
+
+/* Footer */
+.register-footer {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e0e0e0;
+  text-align: center;
+}
+
+.signin-text {
+  color: #666;
+  margin-bottom: 1rem;
+}
+
+.signin-link {
+  color: #007bff;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.signin-link:hover {
+  text-decoration: underline;
+}
+
+.terms-text {
+  font-size: 0.8rem;
+  color: #999;
+  line-height: 1.5;
+}
