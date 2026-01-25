@@ -24,9 +24,6 @@ function MainLayout({ children }) {
       {/* Footer */}
       <footer className="footer">
         <p>Secure Password Manager &copy; {new Date().getFullYear()}</p>
-        <p className="footer-subtext">
-          All encryption happens client-side. Your data remains private.
-        </p>
       </footer>
     </div>
   );

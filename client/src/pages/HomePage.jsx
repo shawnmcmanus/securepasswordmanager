@@ -1,4 +1,5 @@
 import "../styles/HomePage.css";
+import { Link } from 'react-router-dom';
 
 function HomePage() {
   return (
@@ -46,9 +47,9 @@ function HomePage() {
         </ol>
 
         <div className="cta">
-          <a href="/register" className="cta-button">
-            Get Started Free
-          </a>
+          <Link to="/register" className="cta-button">
+            Get Started For Free
+          </Link>
         </div>
       </section>
     </div>

@@ -1,5 +1,6 @@
 import RegisterForm from '../components/RegisterForm'
 import "../styles/RegisterPage.css";
+import { Link } from 'react-router-dom';
 
 function RegisterPage() {
   return (
@@ -16,9 +17,9 @@ function RegisterPage() {
         <div className="register-footer">
           <p className="signin-text">
             Already have an account?{' '}
-            <a href="/login" className="signin-link">
+            <Link to="/login" className="signin-link">
               Sign in
-            </a>
+            </Link>
           </p>
           <p className="terms-text">
             Your master password encrypts all your data locally.

@@ -31,14 +31,41 @@ function RegisterForm() {
   };
 
   const calculatePasswordStrength = (pass) => {
+    if (!pass || pass.length === 0) return 0;
     let score = 0;
+
+    // Length scoring
     if (pass.length >= 8) score += 1;
     if (pass.length >= 12) score += 1;
-    if (/[a-z]/.test(pass)) score += 1;
-    if (/[A-Z]/.test(pass)) score += 1;
-    if (/[0-9]/.test(pass)) score += 1;
-    if (/[^a-zA-Z0-9]/.test(pass)) score += 1;
-    return Math.min(score, 6);
+    if (pass.length >= 16) score += 1;
+    if (pass.length >= 20) score += 1;
+
+    // Char variety
+    const hasLower = /[a-z]/.test(pass);
+    const hasUpper = /[A-Z]/.test(pass);
+    const hasDigit = /[0-9]/.test(pass);
+    const hasSpecial = /[^a-zA-Z0-9]/.test(pass);
+
+    // Reward char variety more
+    if (hasLower && hasUpper) score += 2;
+    else if (hasLower || hasUpper) score += 1;
+
+    if (hasDigit) score += 1;
+    if (hasSpecial) score += 2;
+
+    // Add bonus for including all char types
+    if (hasLower && hasUpper && hasDigit && hasSpecial) score += 2;
+
+    return Math.min(score, 10);
+
+    // let score = 0;
+    // if (pass.length >= 8) score += 1;
+    // if (pass.length >= 12) score += 1;
+    // if (/[a-z]/.test(pass)) score += 1;
+    // if (/[A-Z]/.test(pass)) score += 1;
+    // if (/[0-9]/.test(pass)) score += 1;
+    // if (/[^a-zA-Z0-9]/.test(pass)) score += 1;
+    // return Math.min(score, 6);
   };
 
   const passwordStrength = calculatePasswordStrength(password);
@@ -46,12 +73,14 @@ function RegisterForm() {
   const getStrengthColor = () => {
     if (passwordStrength < 3) return '#dc3545';
     if (passwordStrength < 5) return '#ffc107';
-    return '#28a745';
+    if (passwordStrength < 7) return '#87ff07ff';
+    return '#03771eff';
   };
 
   const getStrengthText = () => {
     if (passwordStrength < 3) return 'Weak';
-    if (passwordStrength < 5) return 'Good';
+    if (passwordStrength < 5) return 'Fair';
+    if (passwordStrength < 7) return 'Good';
     return 'Strong';
   };
 
@@ -98,7 +127,7 @@ function RegisterForm() {
             <div className={styles.strengthBar}>
               <div
                 className={styles.strengthFill}
-                style={{ width: `${(passwordStrength / 6) * 100}%`, backgroundColor: getStrengthColor() }}
+                style={{ width: `${(passwordStrength / 10) * 100}%`, backgroundColor: getStrengthColor() }}
               />
             </div>
           </div>

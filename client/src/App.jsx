@@ -28,10 +28,6 @@ function App() {
 
   return (
     <MainLayout>
-      <div>
-      <h1>Connected to backend. Backend status: {status}.</h1>
-      <h1>Database status: {database}.</h1>
-      </div>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />

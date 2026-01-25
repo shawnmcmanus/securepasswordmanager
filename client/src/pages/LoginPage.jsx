@@ -1,5 +1,6 @@
 import LoginForm from '../components/LoginForm';
 import '../styles/LoginPage.css';
+import { Link } from 'react-router-dom';
 
 function LoginPage() {
   return (
@@ -16,9 +17,9 @@ function LoginPage() {
         <div className="login-footer">
           <p className="signup-text">
             Don't have an account?{' '}
-            <a href="/register" className="signup-link">
+            <Link to="/register" className="signup-link">
               Create one
-            </a>
+            </Link>
           </p>
           <p className="terms-text">
             By signing in, you agree to our Terms of Service and Privacy Policy.
