@@ -1,33 +1,63 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styles from '../styles/RegisterForm.module.css';
 
 function RegisterForm() {
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMessage('');
 
     if (password !== confirmPassword) {
-      alert('Passwords do not match!');
+      setErrorMessage('Passwords do not match.');
       return;
     }
 
     if (password.length < 8) {
-      alert('Password must be at least 8 characters long');
+      setErrorMessage('Password must be at least 8 characters long');
       return;
     }
 
     setLoading(true);
 
-    // Simulate API call
-    setTimeout(() => {
-      alert(`Registration attempt for: ${email}\n\nIn a real app, this would create a new account.`);
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+
+      if (!response.ok) {
+        let detail = 'Something went wrong. Please try again.';
+        if (response.headers.get('content-type')?.includes('application/json')) {
+          const payload = await response.json();
+          if (payload?.detail) {
+            detail = payload.detail;
+          }
+        }
+        if (response.status === 409) {
+          detail = 'That email is already registered. Please login or use a different email';
+        }
+        throw new Error(detail);
+      }
+
+      await response.json();
+      navigate('/');
+
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   const calculatePasswordStrength = (pass) => {
@@ -86,6 +116,19 @@ function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit} className={styles.registerForm}>
+      {errorMessage && <p className={`${styles.errorMessage}`}>{errorMessage}</p>}
+
+      <div className={styles.formGroup}>
+        <label>Full Name</label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          placeholder="Jane Doe"
+        />
+      </div>
+
       <div className={styles.formGroup}>
         <label>Email Address</label>
         <input
