@@ -8,24 +8,6 @@ import { useEffect, useState } from "react";
 const API_URL = import.meta.env.VITE_API_URL;
 
 function App() {
-  const [status, setStatus] = useState("loading...");
-  const [database, setDatabase] = useState("loading...");
-
-    useEffect(() => {
-    fetch(`${API_URL}/health`)
-      .then(res => res.json())
-      .then(data => setStatus(data.status))
-      .catch(() => setStatus("error"));
-  }, []);
-
-  useEffect(() => {
-    fetch(`${API_URL}/health/db`)
-      .then(res => res.json())
-      .then(data => setDatabase(data.database))
-      .catch(() =>  setDatabase("error"));
-  }, []);
-
-
   return (
     <MainLayout>
       <Routes>
