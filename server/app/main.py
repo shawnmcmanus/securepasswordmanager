@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import text
 from app.core.database import get_db
+from .routers import auth
+
 from pydantic import BaseModel
 from app.models.user import User
 
@@ -18,6 +20,32 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router, prefix="/api")
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+
+
+@app.get("/health/db")
+def db_health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"database": "connected"}
+
+
+class UserCreate(BaseModel):
+    email: str
+    name: str
+    password: str
+
+
+@app.post("/api/users")
+def create_users(payload: UserCreate, db: Session = Depends(get_db)):
+    # TODO: replace placeholders with real KDF later
+    verifier = payload.password.encode("utf-8")  # this just stores the client-hashed password for now
+    salt = b""
+    kdf_iterations = 0
 class UserCreate(BaseModel):
     email: str
     name: str

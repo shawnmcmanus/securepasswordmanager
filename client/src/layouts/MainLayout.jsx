@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
-import '../styles/MainLayout.css';
+import { Link, redirect } from "react-router-dom";
+import "../styles/MainLayout.css";
+import { handleLogout } from "../store/auth";
 
 function MainLayout({ children }) {
   return (
@@ -12,9 +13,16 @@ function MainLayout({ children }) {
         </div>
 
         <nav className="nav-links">
-          <Link to="/" className="nav-link">Home</Link>
-          <Link to="/login" className="nav-link">Login</Link>
-          <Link to="/register" className="nav-link">Register</Link>
+          <Link to="/" className="nav-link">
+            Home
+          </Link>
+          <Link to="/login" className="nav-link">
+            Login
+          </Link>
+          <Link to="/register" className="nav-link">
+            Register
+          </Link>
+          <button onClick={handleLogout}>Log Out</button>
         </nav>
       </header>
 
