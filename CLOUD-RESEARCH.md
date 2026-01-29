@@ -47,6 +47,29 @@ The database stores only encrypted vault data, salts, and password verifiers. No
 
 ---
 
+### Cloud Storage + Cloud CDN (Frontend Hosting)
+
+**Google Cloud Storage** is used to host the frontend as a static web application, with **Cloud CDN** and an HTTPS Load Balancer used for global delivery.
+
+Frontend build artifacts (HTML, CSS, JavaScript) are generated at build time and uploaded to a private storage bucket configured for static website hosting.
+
+Reasons for selection:
+
+- Static hosting minimizes attack surface (no server-side execution)
+- Automatic HTTPS via Google-managed TLS certificates
+- Global content delivery through Cloud CDN
+- Low cost and minimal operational overhead
+- Strong separation between frontend and backend services
+
+Security considerations:
+
+- No secrets or encryption keys are embedded in frontend assets
+- All cryptographic operations occur client-side in the user’s browser
+- API requests are restricted to HTTPS backend endpoints
+- The backend treats all frontend requests as untrusted (zero-trust model)
+
+This approach ensures that a compromise of the frontend hosting environment does not expose sensitive user data.
+
 ### Secret Manager
 
 **GCP Secret Manager** is used to securely store sensitive configuration values, including:
