@@ -32,8 +32,8 @@ function LoginForm() {
         console.log(err);
       } else {
         const data = await res.json();
-        console.log("Login successful for:", data.email);
-        navigate("/");
+        console.log(data.message);
+        navigate("/"); // will redirect to dashboard in the future
       }
     } catch (err) {
       setError(err.message);
@@ -76,7 +76,7 @@ function LoginForm() {
         </div>
       </div>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p style={{ color: "red", textAlign: "center" }}>{error}</p>}
 
       <button
         type="submit"

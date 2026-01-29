@@ -1,8 +1,17 @@
-import { Link, redirect } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../styles/MainLayout.css";
-import { handleLogout } from "../store/auth";
+import { logout } from "../store/auth";
 
 function MainLayout({ children }) {
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    const success = await logout();
+    if (success) {
+      navigate("/login");
+    }
+  };
+
   return (
     <div className="main-layout">
       {/* Header */}

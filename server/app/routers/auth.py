@@ -1,6 +1,10 @@
-from fastapi import APIRouter
+from fastapi import HTTPException
+from fastapi import Depends
+from sqlalchemy.orm import Session
+from app.core.database import get_db
 from pydantic import BaseModel, EmailStr
-
+from app.models.user import User
+from fastapi import APIRouter
 
 router = APIRouter(
     prefix="/auth"
@@ -23,16 +27,19 @@ class UserLogIn(BaseModel):
     }
 
 
-class UserLogInResponse(BaseModel):
-    email: EmailStr
+@router.post("/login")
+def login(user: UserLogIn, db: Session = Depends(get_db)):
+    db_user = db.query(User).filter(User.email == user.email).first()
 
+    if not db_user:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
 
-@router.post("/login",
-             response_model=UserLogInResponse)
-def login(user: UserLogIn):
-    return {"message": "successful login", "email": user.email}
+    if db_user.password_verifier != user.password.encode("utf-8"):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    return {"message": "login successful"}
 
 
 @router.post("/logout")
 def logout():
-    return {"message": "logged out"}
+    return {"message": "logout successful"}

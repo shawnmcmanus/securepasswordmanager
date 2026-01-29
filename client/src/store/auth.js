@@ -1,4 +1,4 @@
-export const handleLogout = async () => {
+export const logout = async () => {
   const API_BASE_URL = import.meta.env.VITE_API_URL;
 
   try {
@@ -15,8 +15,10 @@ export const handleLogout = async () => {
     } else {
       const data = await res.json();
       console.log(data.message);
+      return true;
     }
   } catch (err) {
     console.error(err);
+    return false;
   }
 };

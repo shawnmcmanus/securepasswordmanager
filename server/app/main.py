@@ -27,12 +27,13 @@ class UserCreate(BaseModel):
     name: str
     password: str
 
+
 @app.post("/api/users")
 def create_users(payload: UserCreate, db: Session = Depends(get_db)):
     # TODO: replace placeholders with real KDF later
-    verifier = payload.password.encode("utf-8") # this just stores the client-hashed password for now
-    salt = b"" 
-    kdf_iterations = 0  
+    verifier = payload.password.encode("utf-8")  # this just stores the client-hashed password for now
+    salt = b""
+    kdf_iterations = 0
     kdf_memory = 5
 
     user = User(
