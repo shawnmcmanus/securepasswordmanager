@@ -33,7 +33,7 @@ function LoginForm() {
       } else {
         const data = await res.json();
         console.log(data.message);
-        navigate("/"); // will redirect to dashboard in the future
+        navigate("/vault");
       }
     } catch (err) {
       setError(err.message);
