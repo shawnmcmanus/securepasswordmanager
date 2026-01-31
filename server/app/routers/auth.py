@@ -70,6 +70,23 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     )
     return {"access_token": access_token}
 
+@router.get("/me")
+def me(request: Request, db: Session = Depends(get_db)):
+    header = request.headers.get("Authorization")
+    if not header or not header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid auth header")
+    
+    access_token = header.split()[1]
+    payload = tokens.verify_access_token(access_token)
+    user_id = int(payload["sub"])
+
+    user = db.query(User).filter(User.user_id == user_id).first()
+    if user:
+        return {"id": user.user_id, "name":user.name, "email":user.email}
+    else:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+
 @router.post("/logout")
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     raw_token = request.cookies.get("refresh_token")
@@ -86,4 +103,3 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
     response.delete_cookie("refresh_token", path="/")
     return {"message": "logout successful"}
-
