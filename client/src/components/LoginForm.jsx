@@ -28,7 +28,7 @@ function LoginForm() {
 
       if (!res.ok) {
         const err = await res.json();
-        setError(err.message || "Incorrect email or password");
+        setError(err.detail || "Incorrect email or password");
         console.log(err);
       } else {
         const data = await res.json();
@@ -36,7 +36,7 @@ function LoginForm() {
         navigate("/vault");
       }
     } catch (err) {
-      setError(err.message);
+      setError(err.detail);
       console.log(err);
     } finally {
       setLoading(false);

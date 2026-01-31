@@ -1,10 +1,14 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from fastapi import Depends
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 from app.core.database import get_db
 from pydantic import BaseModel, EmailStr
 from app.models.user import User
+from app.models.refresh_token import RefreshToken
 from fastapi import APIRouter
+from datetime import datetime, timedelta
+from app.core import tokens
 
 router = APIRouter(
     prefix="/auth"
@@ -28,7 +32,7 @@ class UserLogIn(BaseModel):
 
 
 @router.post("/login")
-def login(user: UserLogIn, db: Session = Depends(get_db)):
+def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     db_user = db.query(User).filter(User.email == user.email).first()
 
     if not db_user:
@@ -37,8 +41,34 @@ def login(user: UserLogIn, db: Session = Depends(get_db)):
     if db_user.password_verifier != user.password.encode("utf-8"):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    return {"message": "login successful"}
+    now = datetime.utcnow()
+    access_token = tokens.create_access_token(db_user.user_id)
+    token = tokens.generate_refresh_token()
 
+    refresh_token = RefreshToken(
+        user_id=db_user.user_id,
+        token_hash=tokens.hash_refresh_token(token),
+        expires_at=now + timedelta(days=tokens.REFRESH_TTL_DAYS),
+    )
+
+    try:
+        db.add(refresh_token)
+        db.commit()
+        db.refresh(refresh_token)
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+    
+    response.set_cookie(
+        key="refresh_token",
+        value=token,
+        httponly=True,
+        secure=False, # need to change after deploy
+        samesite="lax",
+        max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
+        path="/",
+    )
+    return {"access_token": access_token}
 
 @router.post("/logout")
 def logout():
