@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import styles from "../styles/LoginForm.module.css";
 
 function LoginForm() {
+  const { setAuth } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -29,15 +31,23 @@ function LoginForm() {
       if (!res.ok) {
         const err = await res.json();
         setError(err.detail || "Incorrect email or password");
-        console.log(err);
       } else {
         const data = await res.json();
-        console.log(data.message);
+        const accessToken = data.access_token;
+        const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${accessToken}`
+          },
+        });
+
+        const meUser = await meRes.json();
+        setAuth(meUser, accessToken);
         navigate("/vault");
       }
     } catch (err) {
       setError(err.detail);
-      console.log(err);
     } finally {
       setLoading(false);
     }
