@@ -1,4 +1,4 @@
-from fastapi import HTTPException, Response
+from fastapi import HTTPException, Response, Request
 from fastapi import Depends
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
@@ -71,5 +71,19 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     return {"access_token": access_token}
 
 @router.post("/logout")
-def logout():
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    raw_token = request.cookies.get("refresh_token")
+    if raw_token:
+        token_hash = tokens.hash_refresh_token(raw_token)
+        db_token = (
+            db.query(RefreshToken)
+            .filter(RefreshToken.token_hash == token_hash)
+            .first()
+        )
+        if db_token:
+            db_token.revoked_at = datetime.utcnow()
+            db.commit()
+
+    response.delete_cookie("refresh_token", path="/")
     return {"message": "logout successful"}
+
