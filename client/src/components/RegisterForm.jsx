@@ -51,7 +51,7 @@ function RegisterForm() {
       }
 
       await response.json();
-      navigate('/');
+      navigate('/vault');
 
     } catch (error) {
       setErrorMessage(error.message);
