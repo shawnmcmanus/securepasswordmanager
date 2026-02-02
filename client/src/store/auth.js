@@ -7,18 +7,11 @@ export const logout = async () => {
       headers: {
         "Content-Type": "application/json",
       },
+      credentials: "include",
     });
 
-    if (!res.ok) {
-      console.error("Logout failed on backend");
-      return;
-    } else {
-      const data = await res.json();
-      console.log(data.message);
-      return true;
-    }
+    return res.ok;
   } catch (err) {
-    console.error(err);
     return false;
   }
 };
