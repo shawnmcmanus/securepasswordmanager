@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import text
 from app.core.database import get_db
-from .routers import auth
+from .routers import auth, mfa
 from pydantic import BaseModel
 from app.models.user import User
 
@@ -20,6 +20,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router, prefix="/api")
+app.include_router(mfa.router, prefix="/api")
 
 
 class UserCreate(BaseModel):

@@ -9,6 +9,7 @@ from app.models.refresh_token import RefreshToken
 from fastapi import APIRouter
 from datetime import datetime, timedelta
 from app.core import tokens
+import pyotp
 
 router = APIRouter(
     prefix="/auth"
@@ -31,6 +32,11 @@ class UserLogIn(BaseModel):
     }
 
 
+class MfaLoginInput(BaseModel):
+    user_id: int
+    otp: str
+
+
 @router.post("/login")
 def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     db_user = db.query(User).filter(User.email == user.email).first()
@@ -40,6 +46,12 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
 
     if db_user.password_verifier != user.password.encode("utf-8"):
         raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    if db_user.mfa_enabled:
+        return {"verify_mfa": True, "user_id": db_user.user_id}
+
+    if db_user.mfa_setup:
+        return {"verify_mfa": True, "user_id": db_user.user_id}
 
     now = datetime.utcnow()
     access_token = tokens.create_access_token(db_user.user_id)
@@ -69,6 +81,27 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
         path="/",
     )
     return {"access_token": access_token}
+
+
+@router.post("/login/mfa")
+def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.user_id == payload.user_id).first()
+
+    if not user:
+        raise HTTPException(status_code=401, detail="MFA not active")
+
+    if not user.mfa_enabled:
+        raise HTTPException(status_code=401, detail="MFA not active")
+
+    if not user.mfa_setup:
+        raise HTTPException(status_code=401, detail="MFA not active")
+
+    totp = pyotp.TOTP(user.mfa_secret_key)
+    if not totp.verify(payload.otp):
+        raise HTTPException(status_code=401, detail="Invalid OTP")
+
+    return {"message": "login successful"}
+
 
 @router.get("/me")
 def me(request: Request, db: Session = Depends(get_db)):

@@ -9,6 +9,9 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [userId, setUserId] = useState(null);
+  const [verifyMfa, setVerifyMfa] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -21,26 +24,34 @@ function LoginForm() {
     setError("");
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ email, password }),
-      });
+      if (!verifyMfa) {
+        const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ email, password }),
+        });
 
-      if (!res.ok) {
-        const err = await res.json();
-        setError(err.detail || "Incorrect email or password");
-      } else {
         const data = await res.json();
+
+        if (!res.ok) {
+          setError(data.detail || "Incorrect email or password");
+          return;
+        }
+
+        if (data.verify_mfa) {
+          setUserId(data.user_id);
+          setVerifyMfa(true);
+          setPassword("");
+          return;
+        }
+
         const accessToken = data.access_token;
         const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${accessToken}`
+            Authorization: `Bearer ${accessToken}`,
           },
           credentials: "include",
         });
@@ -48,9 +59,29 @@ function LoginForm() {
         const meUser = await meRes.json();
         setAuth(meUser, accessToken);
         navigate("/vault");
+      } else {
+        // MFA verification
+        const res = await fetch(`${API_BASE_URL}/api/auth/login/mfa`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ user_id: userId, otp }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          setError(data.detail || "Invalid OTP");
+          setOtp("");
+          return;
+        }
+
+        setVerifyMfa(false);
+        setOtp("");
+        navigate("/vault");
       }
     } catch (err) {
-      setError(err.detail);
+      setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -58,36 +89,53 @@ function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className={styles.loginForm}>
-      <div className={styles.formGroup}>
-        <label>Email Address</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          placeholder="you@example.com"
-        />
-      </div>
+      {!verifyMfa && (
+        <>
+          <div className={styles.formGroup}>
+            <label>Email Address</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="you@example.com"
+            />
+          </div>
 
-      <div className={styles.formGroup}>
-        <label>Password</label>
-        <div className={styles.passwordInputWrapper}>
+          <div className={styles.formGroup}>
+            <label>Password</label>
+            <div className={styles.passwordInputWrapper}>
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder="Enter your password"
+              />
+              <button
+                type="button"
+                className={styles.togglePassword}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {verifyMfa && (
+        <div className={styles.formGroup}>
+          <label>Enter 6-Digit Code</label>
           <input
-            type={showPassword ? "text" : "password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            type="text"
+            value={otp}
+            onChange={(e) => setOtp(e.target.value)}
+            placeholder="123456"
             required
-            placeholder="Enter your password"
           />
-          <button
-            type="button"
-            className={styles.togglePassword}
-            onClick={() => setShowPassword(!showPassword)}
-          >
-            {showPassword ? "Hide" : "Show"}
-          </button>
         </div>
-      </div>
+      )}
 
       {error && <p style={{ color: "red", textAlign: "center" }}>{error}</p>}
 
@@ -96,7 +144,13 @@ function LoginForm() {
         className={`${styles.submitButton} ${loading ? styles.loading : ""}`}
         disabled={loading}
       >
-        {loading ? "Signing in..." : "Sign In"}
+        {loading
+          ? verifyMfa
+            ? "Verifying..."
+            : "Signing in..."
+          : verifyMfa
+            ? "Verify"
+            : "Sign In"}
       </button>
     </form>
   );

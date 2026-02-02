@@ -62,3 +62,8 @@
   background: #6c757d;
   cursor: not-allowed;
 }
+
+/* card transition */
+.formGroup {
+  transition: all 0.3s ease-in-out;
+}
