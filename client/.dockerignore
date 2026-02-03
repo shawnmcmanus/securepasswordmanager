@@ -1,0 +1,29 @@
+# Node modules (installed inside container)
+node_modules/
+npm-debug.log
+yarn-debug.log
+yarn-error.log
+
+# Build output (copied from previous builds)
+dist/
+build/
+
+# Git
+.git
+.gitignore
+
+# Docker files
+Dockerfile*
+.dockerignore
+
+# IDE / editor files
+.vscode/
+.idea/
+
+# Environment files (optional, only if you handle them separately)
+- .env
+- .env.local
+- .env.*.local
+
+# Logs
+*.log
