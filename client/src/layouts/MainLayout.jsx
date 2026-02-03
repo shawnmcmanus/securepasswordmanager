@@ -1,15 +1,16 @@
 import { Link, useNavigate } from "react-router-dom";
 import "../styles/MainLayout.css";
 import { logout } from "../store/auth";
+import { useAuth } from "../context/AuthContext";
 
 function MainLayout({ children }) {
   const navigate = useNavigate();
+  const { clearAuth } = useAuth();
 
   const handleLogout = async () => {
-    const success = await logout();
-    if (success) {
-      navigate("/login");
-    }
+    await logout();
+    clearAuth();
+    navigate("/login");
   };
 
   return (
