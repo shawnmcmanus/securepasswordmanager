@@ -70,7 +70,7 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     except SQLAlchemyError:
         db.rollback()
         raise HTTPException(status_code=500, detail="Login failed. Please try again.")
-    
+
     response.set_cookie(
         key="refresh_token",
         value=token,
@@ -108,7 +108,7 @@ def me(request: Request, db: Session = Depends(get_db)):
     header = request.headers.get("Authorization")
     if not header or not header.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or invalid auth header")
-    
+
     access_token = header.split()[1]
     payload = tokens.verify_access_token(access_token)
     user_id = int(payload["sub"])

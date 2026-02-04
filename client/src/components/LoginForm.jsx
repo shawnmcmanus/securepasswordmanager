@@ -14,9 +14,9 @@ function LoginForm() {
   const [verifyMfa, setVerifyMfa] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
 
   const API_BASE_URL = getApiUrl();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();

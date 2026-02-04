@@ -55,6 +55,8 @@ def get_uri(user: User = Depends(get_user), db: Session = Depends(get_db)):
 
     return {"mfa_setup": False, "uri": uri}
 
+    if user.mfa_setup:
+        return {"mfa_setup": True}
 
 # verifies otp passed from user
 @router.post("/mfa")
