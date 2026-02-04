@@ -11,10 +11,6 @@ from app.models.user import User
 
 app = FastAPI()
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:5175"],
