@@ -11,20 +11,20 @@ function RegisterForm() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const navigate = useNavigate()
+  const [errorMessage, setErrorMessage] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrorMessage('');
+    setErrorMessage("");
 
     if (password !== confirmPassword) {
-      setErrorMessage('Passwords do not match.');
+      setErrorMessage("Passwords do not match.");
       return;
     }
 
     if (password.length < 8) {
-      setErrorMessage('Password must be at least 8 characters long');
+      setErrorMessage("Password must be at least 8 characters long");
       return;
     }
 
@@ -32,28 +32,30 @@ function RegisterForm() {
 
     try {
       const response = await fetch(`${apiBaseUrl}/api/users`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),
       });
 
       if (!response.ok) {
-        let detail = 'Something went wrong. Please try again.';
-        if (response.headers.get('content-type')?.includes('application/json')) {
+        let detail = "Something went wrong. Please try again.";
+        if (
+          response.headers.get("content-type")?.includes("application/json")
+        ) {
           const payload = await response.json();
           if (payload?.detail) {
             detail = payload.detail;
           }
         }
         if (response.status === 409) {
-          detail = 'That email is already registered. Please login or use a different email';
+          detail =
+            "That email is already registered. Please login or use a different email";
         }
         throw new Error(detail);
       }
 
       await response.json();
-      navigate('/vault');
-
+      navigate("/vault");
     } catch (error) {
       setErrorMessage(error.message);
     } finally {
@@ -102,22 +104,24 @@ function RegisterForm() {
   const passwordStrength = calculatePasswordStrength(password);
 
   const getStrengthColor = () => {
-    if (passwordStrength < 3) return '#dc3545';
-    if (passwordStrength < 5) return '#ffc107';
-    if (passwordStrength < 7) return '#87ff07ff';
-    return '#03771eff';
+    if (passwordStrength < 3) return "#dc3545";
+    if (passwordStrength < 5) return "#ffc107";
+    if (passwordStrength < 7) return "#87ff07ff";
+    return "#03771eff";
   };
 
   const getStrengthText = () => {
-    if (passwordStrength < 3) return 'Weak';
-    if (passwordStrength < 5) return 'Fair';
-    if (passwordStrength < 7) return 'Good';
-    return 'Strong';
+    if (passwordStrength < 3) return "Weak";
+    if (passwordStrength < 5) return "Fair";
+    if (passwordStrength < 7) return "Good";
+    return "Strong";
   };
 
   return (
     <form onSubmit={handleSubmit} className={styles.registerForm}>
-      {errorMessage && <p className={`${styles.errorMessage}`}>{errorMessage}</p>}
+      {errorMessage && (
+        <p className={`${styles.errorMessage}`}>{errorMessage}</p>
+      )}
 
       <div className={styles.formGroup}>
         <label>Full Name</label>
@@ -145,7 +149,7 @@ function RegisterForm() {
         <label>Password</label>
         <div className={styles.passwordInputWrapper}>
           <input
-            type={showPassword ? 'text' : 'password'}
+            type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -156,7 +160,7 @@ function RegisterForm() {
             className={styles.togglePassword}
             onClick={() => setShowPassword(!showPassword)}
           >
-            {showPassword ? 'Hide' : 'Show'}
+            {showPassword ? "Hide" : "Show"}
           </button>
         </div>
 
@@ -164,14 +168,20 @@ function RegisterForm() {
           <div className={styles.passwordStrength}>
             <div className={styles.strengthLabels}>
               <span>Strength:</span>
-              <span className={styles.strengthText} style={{ color: getStrengthColor() }}>
+              <span
+                className={styles.strengthText}
+                style={{ color: getStrengthColor() }}
+              >
                 {getStrengthText()}
               </span>
             </div>
             <div className={styles.strengthBar}>
               <div
                 className={styles.strengthFill}
-                style={{ width: `${(passwordStrength / 10) * 100}%`, backgroundColor: getStrengthColor() }}
+                style={{
+                  width: `${(passwordStrength / 10) * 100}%`,
+                  backgroundColor: getStrengthColor(),
+                }}
               />
             </div>
           </div>
@@ -181,7 +191,7 @@ function RegisterForm() {
       <div className={styles.formGroup}>
         <label>Confirm Password</label>
         <input
-          type={showPassword ? 'text' : 'password'}
+          type={showPassword ? "text" : "password"}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
@@ -191,10 +201,10 @@ function RegisterForm() {
 
       <button
         type="submit"
-        className={`${styles.submitButton} ${loading ? styles.loading : ''}`}
+        className={`${styles.submitButton} ${loading ? styles.loading : ""}`}
         disabled={loading}
       >
-        {loading ? 'Creating Account...' : 'Create Account'}
+        {loading ? "Creating Account..." : "Create Account"}
       </button>
     </form>
   );

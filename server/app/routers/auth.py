@@ -75,7 +75,7 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
         key="refresh_token",
         value=token,
         httponly=True,
-        secure=False, # need to change after deploy
+        secure=False,  # need to change after deploy
         samesite="lax",
         max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
         path="/",
@@ -115,7 +115,7 @@ def me(request: Request, db: Session = Depends(get_db)):
 
     user = db.query(User).filter(User.user_id == user_id).first()
     if user:
-        return {"id": user.user_id, "name":user.name, "email":user.email}
+        return {"id": user.user_id, "name": user.name, "email": user.email}
     else:
         raise HTTPException(status_code=404, detail="User not found.")
 
