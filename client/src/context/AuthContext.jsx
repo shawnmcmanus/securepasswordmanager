@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useCallback } from "react";
 
 const AuthContext = createContext(null);
 
@@ -6,24 +6,32 @@ function AuthProvider({ children }) {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [user, setUser] = useState(null);
     const [accessToken, setAccessToken] = useState(null);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
 
-    const setAuth = (userData, token) => { 
+    const setAuth = useCallback((userData, token) => { 
         setUser(userData);
         setAccessToken(token);
         setIsAuthenticated(true);
-     };
+        setLoading(false);
+     }, []);
 
-    const clearAuth = () => {
+    const clearAuth = useCallback(() => {
         setUser(null);
         setAccessToken(null);
         setIsAuthenticated(false);
-    };
+        setLoading(false);
+    }, []);
 
     return (
-        <AuthContext.Provider
-            value={{ user, accessToken, isAuthenticated, loading, setLoading, setAuth, clearAuth }}
-        >
+        <AuthContext.Provider value={{
+            user,
+            accessToken,
+            isAuthenticated,
+            loading,
+            setLoading,
+            setAuth,
+            clearAuth
+        }}>
             {children}
         </AuthContext.Provider>
     )

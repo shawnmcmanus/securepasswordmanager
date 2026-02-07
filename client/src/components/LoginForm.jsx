@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { getApiUrl } from "../utils/api";
 import styles from "../styles/LoginForm.module.css";
 
 function LoginForm() {
@@ -12,7 +13,7 @@ function LoginForm() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL;
+  const API_BASE_URL = getApiUrl();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,6 +26,7 @@ function LoginForm() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       });
 
@@ -40,6 +42,7 @@ function LoginForm() {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${accessToken}`
           },
+          credentials: "include",
         });
 
         const meUser = await meRes.json();

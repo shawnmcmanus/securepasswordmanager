@@ -86,6 +86,56 @@ def me(request: Request, db: Session = Depends(get_db)):
     else:
         raise HTTPException(status_code=404, detail="User not found.")
 
+@router.post("/refresh")
+def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
+    now = datetime.utcnow()
+    raw_token = request.cookies.get("refresh_token")
+    if not raw_token:
+        raise HTTPException(status_code=401, detail="Missing token")
+
+    token_hash = tokens.hash_refresh_token(raw_token)
+    db_token = (
+        db.query(RefreshToken)
+        .filter(RefreshToken.token_hash == token_hash)
+        .filter(RefreshToken.revoked_at.is_(None))
+        .filter(RefreshToken.expires_at > now)
+        .first()
+    )
+    
+    if not db_token:
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token.")
+
+    db_token.revoked_at = now
+
+    new_raw_token = tokens.generate_refresh_token()
+    new_refresh_token = RefreshToken(
+        user_id=db_token.user_id,
+        token_hash=tokens.hash_refresh_token(new_raw_token),
+        expires_at=now + timedelta(days=tokens.REFRESH_TTL_DAYS),
+    )
+    try:
+        db.add(new_refresh_token)
+        db.flush()
+        db_token.replaced_by = new_refresh_token.token_id
+        db.commit()
+        db.refresh(new_refresh_token)
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Something went wrong. Please try again.")
+
+    access_token = tokens.create_access_token(db_token.user_id)
+    response.set_cookie(
+        key="refresh_token",
+        value=new_raw_token,
+        httponly=True,
+        secure=False,  # set True in production (HTTPS)
+        samesite="lax", 
+        max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
+        path="/",
+    )
+    return {"access_token": access_token}
+
+
 
 @router.post("/logout")
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
@@ -95,8 +145,10 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
         db_token = (
             db.query(RefreshToken)
             .filter(RefreshToken.token_hash == token_hash)
+            .filter(RefreshToken.revoked_at.is_(None))
             .first()
         )
+        
         if db_token:
             db_token.revoked_at = datetime.utcnow()
             db.commit()
