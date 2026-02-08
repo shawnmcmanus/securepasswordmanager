@@ -1,52 +1,36 @@
 import pyotp
-from fastapi import HTTPException, Depends, Request, APIRouter
+from fastapi import HTTPException, Depends, Request, APIRouter, Response
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 from app.core.database import get_db
 from app.core import tokens
+from app.models.refresh_token import RefreshToken
 from app.models.user import User
 from pydantic import BaseModel
+from datetime import datetime, timedelta
 
 router = APIRouter()
 
 
 class UserOtpInput(BaseModel):
+    user_id: int
     otp: str
 
 
-def get_user(
-        request: Request, db: Session = Depends(get_db)
-):
-    header = request.headers.get("Authorization")
-
-    if not header or not header.startswith("Bearer "):
-        raise HTTPException(status_code=401,
-                            detail="Missing or invalid auth header")
-
-    token = header.split()[1]
-
-    try:
-        payload = tokens.verify_access_token(token)
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-
-    user_id = int(payload["sub"])
+# generates uri for qr code / mfa setup
+@router.get("/mfa")
+def get_uri(user_id: int, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.user_id == user_id).first()
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    return user
-
-
-# generates uri for qr code / mfa setup
-@router.get("/mfa")
-def get_uri(user: User = Depends(get_user), db: Session = Depends(get_db)):
-
     if user.mfa_setup:
         return {"mfa_setup": True}
 
     if not user.mfa_secret_key:
-        user.mfa_secret_key = pyotp.random_base32()
+        # may need to change this later  .encode('utf-8')
+        user.mfa_secret_key = pyotp.random_base32().encode('utf-8')
         db.commit()
         db.refresh(user)
 
@@ -55,27 +39,56 @@ def get_uri(user: User = Depends(get_user), db: Session = Depends(get_db)):
 
     return {"mfa_setup": False, "uri": uri}
 
-    if user.mfa_setup:
-        return {"mfa_setup": True}
 
 # verifies otp passed from user
 @router.post("/mfa")
-def verify_totp(payload: UserOtpInput, user: User = Depends(get_user),
-                db: Session = Depends(get_db)):
+def verify_totp(payload: UserOtpInput, response: Response, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.user_id == payload.user_id).first()
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
 
     if user.mfa_setup:
-        return HTTPException(status_code=400, detail="MFA already set up")
+        raise HTTPException(status_code=400, detail="MFA already set up")
 
     if not user.mfa_secret_key:
         raise HTTPException(status_code=401, detail="MFA not initialized")
 
     totp = pyotp.TOTP(user.mfa_secret_key)
 
-    if totp.verify(payload.otp):
-        user.mfa_setup = True
-        user.mfa_enabled = True
-        db.commit()
-        db.refresh(user)
-        return {"message": "MFA enabled successfully"}
-    else:
+    if not totp.verify(payload.otp):
         raise HTTPException(status_code=401, detail="OTP not valid")
+
+    user.mfa_setup = True
+    user.mfa_enabled = True
+    db.commit()
+    db.refresh(user)
+
+    now = datetime.utcnow()
+    access_token = tokens.create_access_token(user.user_id)
+    token = tokens.generate_refresh_token()
+
+    refresh_token = RefreshToken(
+        user_id=user.user_id,
+        token_hash=tokens.hash_refresh_token(token),
+        expires_at=now + timedelta(days=tokens.REFRESH_TTL_DAYS),
+    )
+
+    try:
+        db.add(refresh_token)
+        db.commit()
+    except SQLAlchemyError as e:
+        db.rollback()
+        print("LOGIN MFA ERROR:", e)
+        raise HTTPException(status_code=500, detail="Registration failed. Please try again.")
+
+    response.set_cookie(
+        key="refresh_token",
+        value=token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
+        path="/",
+    )
+    return {"access_token": access_token}

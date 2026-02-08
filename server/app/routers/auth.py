@@ -50,9 +50,6 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     if db_user.mfa_enabled:
         return {"verify_mfa": True, "user_id": db_user.user_id}
 
-    if db_user.mfa_setup:
-        return {"verify_mfa": True, "user_id": db_user.user_id}
-
     now = datetime.utcnow()
     access_token = tokens.create_access_token(db_user.user_id)
     token = tokens.generate_refresh_token()
@@ -100,7 +97,33 @@ def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(
     if not totp.verify(payload.otp):
         raise HTTPException(status_code=401, detail="Invalid OTP")
 
-    return {"message": "login successful"}
+    now = datetime.utcnow()
+    access_token = tokens.create_access_token(user.user_id)
+    token = tokens.generate_refresh_token()
+
+    refresh_token = RefreshToken(
+        user_id=user.user_id,
+        token_hash=tokens.hash_refresh_token(token),
+        expires_at=now + timedelta(days=tokens.REFRESH_TTL_DAYS),
+    )
+
+    try:
+        db.add(refresh_token)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+
+    response.set_cookie(
+        key="refresh_token",
+        value=token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
+        path="/",
+    )
+    return {"access_token": access_token}
 
 
 @router.get("/me")

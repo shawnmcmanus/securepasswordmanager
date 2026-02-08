@@ -39,49 +39,52 @@ function LoginForm() {
           return;
         }
 
-        if (data.verify_mfa) {
-          setUserId(data.user_id);
-          setVerifyMfa(true);
-          setPassword("");
-          return;
-        }
-
-        const accessToken = data.access_token;
-        const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          credentials: "include",
-        });
-
-        const meUser = await meRes.json();
-        setAuth(meUser, accessToken);
-        navigate("/vault");
-      } else {
-        // MFA verification
-        const res = await fetch(`${API_BASE_URL}/api/auth/login/mfa`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ user_id: userId, otp }),
-        });
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          setError(data.detail || "Invalid OTP");
-          setOtp("");
-          return;
-        }
-
-        setVerifyMfa(false);
-        setOtp("");
-        navigate("/vault");
+        setUserId(data.user_id);
+        setVerifyMfa(true);
+        setPassword("");
+        return;
       }
+
+      // MFA verification
+      const res = await fetch(`${API_BASE_URL}/api/auth/login/mfa`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ user_id: userId, otp }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.detail || "Invalid OTP");
+        setOtp("");
+        return;
+      }
+
+      const accessToken = data.access_token;
+
+      const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        credentials: "include",
+      });
+
+      if (!meRes.ok) {
+        setError("No user found.");
+        return;
+      }
+
+      const meUser = await meRes.json();
+
+      setAuth(meUser, accessToken);
+      setVerifyMfa(false);
+      setOtp("");
+      navigate("/vault");
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      setError(err.detail);
     } finally {
       setLoading(false);
     }
