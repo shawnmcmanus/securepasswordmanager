@@ -94,7 +94,7 @@ def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(
         raise HTTPException(status_code=401, detail="MFA not active")
 
     totp = pyotp.TOTP(user.mfa_secret_key)
-    if not totp.verify(payload.otp):
+    if not totp.verify(payload.otp, valid_window=1):
         raise HTTPException(status_code=401, detail="Invalid OTP")
 
     now = datetime.utcnow()
@@ -118,12 +118,20 @@ def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(
         key="refresh_token",
         value=token,
         httponly=True,
-        secure=False,
+        secure=True,
         samesite="lax",
         max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
         path="/",
     )
-    return {"access_token": access_token}
+    return {
+        "access_token": access_token,
+        "user": {
+            "id": user.user_id,
+            "email": user.email,
+            "name": user.name,
+            "mfa_enabled": user.mfa_enabled
+        }
+    }
 
 
 @router.get("/me")
