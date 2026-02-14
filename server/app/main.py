@@ -25,6 +25,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router, prefix="/api")
+app.include_router(mfa.router, prefix="/api")
 app.include_router(vault_items.router, prefix="/api")
 
 

@@ -26,7 +26,7 @@ function LoginPage() {
 
         <div className="login-footer">
           <p className="signup-text">
-            Don't have an account?{' '}
+            Don't have an account?{" "}
             <Link to="/register" className="signup-link">
               Create one
             </Link>
