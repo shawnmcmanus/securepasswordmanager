@@ -8,16 +8,21 @@ from app.core.database import get_db
 from .routers import auth
 from pydantic import BaseModel
 from app.models.user import User
+import os
 
 app = FastAPI()
+
+origins = os.getenv("CORS_ORIGINS", "").split(",")
+
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5175"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
