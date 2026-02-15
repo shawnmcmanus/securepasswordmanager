@@ -1,16 +1,11 @@
 import { Link, useNavigate } from "react-router-dom";
 import "../styles/MainLayout.css";
 import { logout } from "../store/auth";
+import { useAuth } from "../context/AuthContext";
+import NavBar from "../components/NavBar"
 
 function MainLayout({ children }) {
-  const navigate = useNavigate();
 
-  const handleLogout = async () => {
-    const success = await logout();
-    if (success) {
-      navigate("/login");
-    }
-  };
 
   return (
     <div className="main-layout">
@@ -18,21 +13,10 @@ function MainLayout({ children }) {
       <header className="header">
         <div className="logo">
           <div className="logo-icon">🔒</div>
-          <h1 className="logo-text">Secure Vault</h1>
+          <Link className="logo-text" to="/">Secure Vault</Link>
         </div>
 
-        <nav className="nav-links">
-          <Link to="/" className="nav-link">
-            Home
-          </Link>
-          <Link to="/login" className="nav-link">
-            Login
-          </Link>
-          <Link to="/register" className="nav-link">
-            Register
-          </Link>
-          <button onClick={handleLogout}>Log Out</button>
-        </nav>
+        <NavBar/>
       </header>
 
       {/* Main Content */}

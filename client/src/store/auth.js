@@ -1,5 +1,7 @@
+import { getApiUrl } from "../utils/api";
+
 export const logout = async () => {
-  const API_BASE_URL = import.meta.env.VITE_API_URL;
+  const API_BASE_URL = getApiUrl();
 
   try {
     const res = await fetch(`${API_BASE_URL}/api/auth/logout`, {
@@ -7,18 +9,11 @@ export const logout = async () => {
       headers: {
         "Content-Type": "application/json",
       },
+      credentials: "include",
     });
 
-    if (!res.ok) {
-      console.error("Logout failed on backend");
-      return;
-    } else {
-      const data = await res.json();
-      console.log(data.message);
-      return true;
-    }
+    return res.ok;
   } catch (err) {
-    console.error(err);
     return false;
   }
 };

@@ -1,8 +1,18 @@
 import LoginForm from '../components/LoginForm';
 import '../styles/LoginPage.css';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useAuth } from "../context/AuthContext";
 
 function LoginPage() {
+  const { isAuthenticated, loading } = useAuth();
+  
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/vault" />;
+  }
   return (
     <div className="login-page">
       <div className="card login-card">
@@ -16,7 +26,7 @@ function LoginPage() {
 
         <div className="login-footer">
           <p className="signup-text">
-            Don't have an account?{' '}
+            Don't have an account?{" "}
             <Link to="/register" className="signup-link">
               Create one
             </Link>

@@ -4,8 +4,8 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import text
-from app.core.database import get_db
-from .routers import auth
+from app.core.database import get_db, Base, engine
+from .routers import auth, vault_items
 from pydantic import BaseModel
 from app.models.user import User
 import os
@@ -18,6 +18,10 @@ origins = os.getenv("CORS_ORIGINS", "").split(",")
 @app.get("/health")
 def health():
     return {"status": "ok"}
+  
+# Can either be kept or deleted and imported from a separate
+# 'create_tables' file
+Base.metadata.create_all(bind=engine)
 
 
 app.add_middleware(
@@ -29,6 +33,8 @@ app.add_middleware(
 )
 
 app.include_router(auth.router, prefix="/api")
+app.include_router(mfa.router, prefix="/api")
+app.include_router(vault_items.router, prefix="/api")
 
 
 class UserCreate(BaseModel):
