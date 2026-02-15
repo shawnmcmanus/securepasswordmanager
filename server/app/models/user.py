@@ -15,6 +15,7 @@ class User(Base):
     kdf_algorithm = Column(Text, nullable=False)
     kdf_iterations = Column(Integer, nullable=False)
     kdf_memory = Column(Integer)
+    kdf_parallelism = Column(Integer)
     mfa_enabled = Column(Boolean, nullable=False, default=False)
     mfa_secret_key = Column(LargeBinary)
     created_at = Column(DateTime, nullable=False, server_default=func.now())

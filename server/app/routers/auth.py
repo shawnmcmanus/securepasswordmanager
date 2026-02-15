@@ -9,6 +9,7 @@ from app.models.refresh_token import RefreshToken
 from fastapi import APIRouter
 from datetime import datetime, timedelta
 from app.core import tokens
+import base64
 
 router = APIRouter(
     prefix="/auth"
@@ -58,33 +59,35 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     except SQLAlchemyError:
         db.rollback()
         raise HTTPException(status_code=500, detail="Login failed. Please try again.")
-    
+
     response.set_cookie(
         key="refresh_token",
         value=token,
         httponly=True,
-        secure=False, # need to change after deploy
+        secure=False,  # need to change after deploy
         samesite="lax",
         max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
         path="/",
     )
     return {"access_token": access_token}
 
+
 @router.get("/me")
 def me(request: Request, db: Session = Depends(get_db)):
     header = request.headers.get("Authorization")
     if not header or not header.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or invalid auth header")
-    
+
     access_token = header.split()[1]
     payload = tokens.verify_access_token(access_token)
     user_id = int(payload["sub"])
 
     user = db.query(User).filter(User.user_id == user_id).first()
     if user:
-        return {"id": user.user_id, "name":user.name, "email":user.email}
+        return {"id": user.user_id, "name": user.name, "email": user.email}
     else:
         raise HTTPException(status_code=404, detail="User not found.")
+
 
 @router.post("/refresh")
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
@@ -101,7 +104,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         .filter(RefreshToken.expires_at > now)
         .first()
     )
-    
+
     if not db_token:
         raise HTTPException(status_code=401, detail="Invalid or expired refresh token.")
 
@@ -129,12 +132,11 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         value=new_raw_token,
         httponly=True,
         secure=False,  # set True in production (HTTPS)
-        samesite="lax", 
+        samesite="lax",
         max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
         path="/",
     )
     return {"access_token": access_token}
-
 
 
 @router.post("/logout")
@@ -148,10 +150,25 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
             .filter(RefreshToken.revoked_at.is_(None))
             .first()
         )
-        
+
         if db_token:
             db_token.revoked_at = datetime.utcnow()
             db.commit()
 
     response.delete_cookie("refresh_token", path="/")
     return {"message": "logout successful"}
+
+
+@router.get("/search")
+def search_user(email: str, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == email).first()
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    return {
+        "password_salt": base64.b64encode(user.password_salt).decode("utf-8"),
+        "kdf_iterations": user.kdf_iterations,
+        "kdf_memory": user.kdf_memory,
+        "kdf_parallelism": user.kdf_parallelism,
+    }
