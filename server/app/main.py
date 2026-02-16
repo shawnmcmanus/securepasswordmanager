@@ -8,9 +8,17 @@ from app.core.database import get_db, Base, engine
 from .routers import auth, vault_items
 from pydantic import BaseModel
 from app.models.user import User
+import os
 
 app = FastAPI()
 
+origins = os.getenv("CORS_ORIGINS", "").split(",")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+  
 # Can either be kept or deleted and imported from a separate
 # 'create_tables' file
 Base.metadata.create_all(bind=engine)
@@ -18,7 +26,7 @@ Base.metadata.create_all(bind=engine)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5175"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
