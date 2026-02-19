@@ -4,7 +4,6 @@ import { useAuth } from "../context/AuthContext";
 import { getApiUrl } from "../utils/api";
 import styles from "../styles/LoginForm.module.css";
 import { argon2id } from "hash-wasm";
-
 import { encode, decode } from "base64-arraybuffer";
 
 function LoginForm() {
@@ -12,10 +11,14 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [userId, setUserId] = useState(null);
+  const [verifyMfa, setVerifyMfa] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+
   const API_BASE_URL = getApiUrl();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,21 +26,21 @@ function LoginForm() {
     setError("");
 
     try {
-      // fetch params
-      const paramRes = await fetch(
-        `${API_BASE_URL}/api/auth/search?email=${encodeURIComponent(email)}`,
-      );
+      if (!verifyMfa) {
+        // fetch params
+        const paramRes = await fetch(
+          `${API_BASE_URL}/api/auth/search?email=${encodeURIComponent(email)}`,
+        );
 
-      if (!paramRes.ok) {
-        const err = await paramRes.json();
-        setError(err.detail || "User not found");
-        return;
-      }
+        if (!paramRes.ok) {
+          const err = await paramRes.json();
+          setError(err.detail || "User not found");
+          return;
+        }
 
-      const paramData = await paramRes.json();
-      console.log(paramData);
+        const paramData = await paramRes.json();
+        console.log(paramData);
 
-      try {
         // creates masterKey
         const masterKey = await argon2id({
           password: new TextEncoder().encode(password),
@@ -62,28 +65,43 @@ function LoginForm() {
         const passwordVerifier = encode(hashBuffer);
 
         console.log("verifier:", passwordVerifier);
-      } catch (e) {
-        console.log(e);
-      }
 
-      // split masterKey for vault encryption and verifier
+        const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ email, password }),
+        });
 
-      const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ email, password }),
-      });
+        const data = await res.json();
 
-      if (!res.ok) {
-        const err = await res.json();
-        setError(err.detail || "Incorrect email or password");
+        if (!res.ok) {
+          setError(data.detail || "Incorrect email or password");
+          return;
+        }
+
+        setUserId(data.user_id);
+        setVerifyMfa(true);
+        setPassword("");
         return;
       }
 
+      // MFA verification
+      const res = await fetch(`${API_BASE_URL}/api/auth/login/mfa`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ user_id: userId, otp }),
+      });
+
       const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.detail || "Invalid OTP");
+        setOtp("");
+        return;
+      }
+
       const accessToken = data.access_token;
 
       const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
@@ -96,14 +114,15 @@ function LoginForm() {
       });
 
       if (!meRes.ok) {
-        const err = await meRes.json();
-        setError(err.detail || "User not found");
+        setError("No user found.");
         return;
       }
 
       const meUser = await meRes.json();
-      setAuth(meUser, accessToken);
 
+      setAuth(meUser, accessToken);
+      setVerifyMfa(false);
+      setOtp("");
       navigate("/vault");
     } catch (err) {
       setError(err.detail);
@@ -114,36 +133,53 @@ function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className={styles.loginForm}>
-      <div className={styles.formGroup}>
-        <label>Email Address</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          placeholder="you@example.com"
-        />
-      </div>
+      {!verifyMfa && (
+        <>
+          <div className={styles.formGroup}>
+            <label>Email Address</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="you@example.com"
+            />
+          </div>
 
-      <div className={styles.formGroup}>
-        <label>Password</label>
-        <div className={styles.passwordInputWrapper}>
+          <div className={styles.formGroup}>
+            <label>Password</label>
+            <div className={styles.passwordInputWrapper}>
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder="Enter your password"
+              />
+              <button
+                type="button"
+                className={styles.togglePassword}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {verifyMfa && (
+        <div className={styles.formGroup}>
+          <label>Enter 6-Digit Code</label>
           <input
-            type={showPassword ? "text" : "password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            type="text"
+            value={otp}
+            onChange={(e) => setOtp(e.target.value)}
+            placeholder="123456"
             required
-            placeholder="Enter your password"
           />
-          <button
-            type="button"
-            className={styles.togglePassword}
-            onClick={() => setShowPassword(!showPassword)}
-          >
-            {showPassword ? "Hide" : "Show"}
-          </button>
         </div>
-      </div>
+      )}
 
       {error && <p style={{ color: "red", textAlign: "center" }}>{error}</p>}
 
@@ -152,7 +188,13 @@ function LoginForm() {
         className={`${styles.submitButton} ${loading ? styles.loading : ""}`}
         disabled={loading}
       >
-        {loading ? "Signing in..." : "Sign In"}
+        {loading
+          ? verifyMfa
+            ? "Verifying..."
+            : "Signing in..."
+          : verifyMfa
+            ? "Verify"
+            : "Sign In"}
       </button>
     </form>
   );

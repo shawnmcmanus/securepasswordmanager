@@ -9,6 +9,7 @@ CREATE TABLE users (
   kdf_memory INTEGER,
   kdf_parallelism INTEGER NOT NULL DEFAULT 1,
   mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  mfa_setup BOOLEAN NOT NULL DEFAULT FALSE,
   mfa_secret_key BYTEA,
   created_at TIMESTAMP NOT NULL DEFAULT now(),
   updated_at TIMESTAMP NOT NULL DEFAULT now()

@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from datetime import datetime, timedelta
 from app.core import tokens
 import base64
+import pyotp
 
 router = APIRouter(
     prefix="/auth"
@@ -32,6 +33,11 @@ class UserLogIn(BaseModel):
     }
 
 
+class MfaLoginInput(BaseModel):
+    user_id: int
+    otp: str
+
+
 @router.post("/login")
 def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     db_user = db.query(User).filter(User.email == user.email).first()
@@ -41,6 +47,9 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
 
     if db_user.password_verifier != user.password.encode("utf-8"):
         raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    if db_user.mfa_enabled:
+        return {"verify_mfa": True, "user_id": db_user.user_id}
 
     now = datetime.utcnow()
     access_token = tokens.create_access_token(db_user.user_id)
@@ -70,6 +79,60 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
         path="/",
     )
     return {"access_token": access_token}
+
+
+@router.post("/login/mfa")
+def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.user_id == payload.user_id).first()
+
+    if not user:
+        raise HTTPException(status_code=401, detail="MFA not active")
+
+    if not user.mfa_enabled:
+        raise HTTPException(status_code=401, detail="MFA not active")
+
+    if not user.mfa_setup:
+        raise HTTPException(status_code=401, detail="MFA not active")
+
+    totp = pyotp.TOTP(user.mfa_secret_key)
+    if not totp.verify(payload.otp, valid_window=1):
+        raise HTTPException(status_code=401, detail="Invalid OTP")
+
+    now = datetime.utcnow()
+    access_token = tokens.create_access_token(user.user_id)
+    token = tokens.generate_refresh_token()
+
+    refresh_token = RefreshToken(
+        user_id=user.user_id,
+        token_hash=tokens.hash_refresh_token(token),
+        expires_at=now + timedelta(days=tokens.REFRESH_TTL_DAYS),
+    )
+
+    try:
+        db.add(refresh_token)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+
+    response.set_cookie(
+        key="refresh_token",
+        value=token,
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
+        path="/",
+    )
+    return {
+        "access_token": access_token,
+        "user": {
+            "id": user.user_id,
+            "email": user.email,
+            "name": user.name,
+            "mfa_enabled": user.mfa_enabled
+        }
+    }
 
 
 @router.get("/me")

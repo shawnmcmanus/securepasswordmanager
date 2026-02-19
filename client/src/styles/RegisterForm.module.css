@@ -98,3 +98,7 @@
   background: #6c757d;
   cursor: not-allowed;
 }
+
+.formGroup {
+  transition: all 0.3s ease-in-out;
+}
