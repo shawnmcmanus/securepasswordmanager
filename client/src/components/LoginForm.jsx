@@ -39,7 +39,6 @@ function LoginForm() {
         }
 
         const paramData = await paramRes.json();
-        // console.log(paramData);
 
         // creates masterKey
         const masterKey = await argon2id({
@@ -52,22 +51,14 @@ function LoginForm() {
           outputType: "binary",
         });
 
-        // console.log(masterKey);
-
         // split two keys
         const encryptionKey = masterKey.subarray(0, 32);
         const authKey = masterKey.subarray(32, 64);
-
-        // console.log(encryptionKey);
-        // console.log(authKey);
 
         // create password-verifier
         const hashBuffer = await crypto.subtle.digest("SHA-256", authKey);
         const passwordVerifier = encode(hashBuffer);
 
-        // console.log("verifier:", passwordVerifier);
-
-        // login user sending email and hashed pw
         const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
