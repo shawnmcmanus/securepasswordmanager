@@ -9,6 +9,7 @@ from app.models.refresh_token import RefreshToken
 from fastapi import APIRouter
 from datetime import datetime, timedelta
 from app.core import tokens
+from app.auth.dependencies import get_user_by_id
 import pyotp
 
 router = APIRouter(
@@ -82,10 +83,7 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
 
 @router.post("/login/mfa")
 def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.user_id == payload.user_id).first()
-
-    if not user:
-        raise HTTPException(status_code=401, detail="MFA not active")
+    user = get_user_by_id(payload.user_id, db)
 
     if not user.mfa_enabled:
         raise HTTPException(status_code=401, detail="MFA not active")
@@ -143,12 +141,8 @@ def me(request: Request, db: Session = Depends(get_db)):
     access_token = header.split()[1]
     payload = tokens.verify_access_token(access_token)
     user_id = int(payload["sub"])
-
-    user = db.query(User).filter(User.user_id == user_id).first()
-    if user:
-        return {"id": user.user_id, "name": user.name, "email": user.email}
-    else:
-        raise HTTPException(status_code=404, detail="User not found.")
+    user = get_user_by_id(user_id, db)
+    return {"id": user.user_id, "name": user.name, "email": user.email}
 
 @router.post("/refresh")
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
