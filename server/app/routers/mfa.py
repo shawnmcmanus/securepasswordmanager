@@ -6,6 +6,7 @@ from app.core.database import get_db
 from app.core import tokens
 from app.models.refresh_token import RefreshToken
 from app.models.user import User
+from app.auth.dependencies import get_current_user
 from pydantic import BaseModel
 from datetime import datetime, timedelta
 
@@ -13,18 +14,13 @@ router = APIRouter()
 
 
 class UserOtpInput(BaseModel):
-    user_id: int
     otp: str
 
 
 # generates uri for qr code / mfa setup
 @router.get("/mfa")
-def get_uri(user_id: int, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.user_id == user_id).first()
-
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-
+def get_uri(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    
     if user.mfa_setup:
         return {"mfa_setup": True}
 
@@ -42,11 +38,7 @@ def get_uri(user_id: int, db: Session = Depends(get_db)):
 
 # verifies otp passed from user
 @router.post("/mfa")
-def verify_totp(payload: UserOtpInput, response: Response, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.user_id == payload.user_id).first()
-
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+def verify_totp(payload: UserOtpInput, response: Response, db: Session = Depends(get_db), user=Depends(get_current_user)):
 
     if user.mfa_setup:
         raise HTTPException(status_code=400, detail="MFA already set up")
