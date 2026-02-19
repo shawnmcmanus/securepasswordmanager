@@ -27,7 +27,7 @@ function LoginForm() {
 
     try {
       if (!verifyMfa) {
-        // fetch params
+        // fetch parameters
         const paramRes = await fetch(
           `${API_BASE_URL}/api/auth/search?email=${encodeURIComponent(email)}`,
         );
@@ -39,38 +39,40 @@ function LoginForm() {
         }
 
         const paramData = await paramRes.json();
-        console.log(paramData);
+        // console.log(paramData);
 
         // creates masterKey
         const masterKey = await argon2id({
           password: new TextEncoder().encode(password),
           salt: new Uint8Array(decode(paramData.password_salt)),
+          parallelism: paramData.kdf_parallelism,
           iterations: paramData.kdf_iterations,
           memorySize: paramData.kdf_memory,
           hashLength: 64,
-          parallelism: paramData.kdf_parallelism,
           outputType: "binary",
         });
 
-        console.log(masterKey);
+        // console.log(masterKey);
 
+        // split two keys
         const encryptionKey = masterKey.subarray(0, 32);
         const authKey = masterKey.subarray(32, 64);
 
-        console.log(encryptionKey);
-        console.log(authKey);
+        // console.log(encryptionKey);
+        // console.log(authKey);
 
-        // create verifier
+        // create password-verifier
         const hashBuffer = await crypto.subtle.digest("SHA-256", authKey);
         const passwordVerifier = encode(hashBuffer);
 
-        console.log("verifier:", passwordVerifier);
+        // console.log("verifier:", passwordVerifier);
 
+        // login user sending email and hashed pw
         const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, passwordVerifier }),
         });
 
         const data = await res.json();
