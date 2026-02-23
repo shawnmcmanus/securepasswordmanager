@@ -19,14 +19,14 @@ router = APIRouter(
 
 class UserLogIn(BaseModel):
     email: EmailStr
-    password: str
+    password_verifier: str
 
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {
                     "email": "janedoe123@gmail.com",
-                    "password": "ThisIsAllATest537!"
+                    "password_verifier": "ThisIsAllATest537!"
                 }
             ]
         }
@@ -45,7 +45,7 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     if not db_user:
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    if db_user.password_verifier != user.password.encode("utf-8"):
+    if db_user.password_verifier != user.password_verifier.encode("utf-8"):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     if db_user.mfa_enabled:

@@ -34,7 +34,7 @@ function LoginForm() {
 
         if (!paramRes.ok) {
           const err = await paramRes.json();
-          setError(err.detail || "User not found");
+          setError(err.detail || "Incorrect email or password");
           return;
         }
 
@@ -57,13 +57,13 @@ function LoginForm() {
 
         // create password-verifier
         const hashBuffer = await crypto.subtle.digest("SHA-256", authKey);
-        const passwordVerifier = encode(hashBuffer);
+        const password_verifier = encode(hashBuffer);
 
         const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ email, passwordVerifier }),
+          body: JSON.stringify({ email, password_verifier }),
         });
 
         const data = await res.json();
