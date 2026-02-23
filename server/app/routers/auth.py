@@ -9,6 +9,7 @@ from app.models.refresh_token import RefreshToken
 from fastapi import APIRouter
 from datetime import datetime, timedelta
 from app.core import tokens
+import base64
 import pyotp
 
 router = APIRouter(
@@ -18,14 +19,14 @@ router = APIRouter(
 
 class UserLogIn(BaseModel):
     email: EmailStr
-    password: str
+    password_verifier: str
 
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {
                     "email": "janedoe123@gmail.com",
-                    "password": "ThisIsAllATest537!"
+                    "password_verifier": "ThisIsAllATest537!"
                 }
             ]
         }
@@ -44,7 +45,7 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
     if not db_user:
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    if db_user.password_verifier != user.password.encode("utf-8"):
+    if db_user.password_verifier != user.password_verifier.encode("utf-8"):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     if db_user.mfa_enabled:
@@ -150,6 +151,7 @@ def me(request: Request, db: Session = Depends(get_db)):
     else:
         raise HTTPException(status_code=404, detail="User not found.")
 
+
 @router.post("/refresh")
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
     now = datetime.utcnow()
@@ -165,7 +167,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         .filter(RefreshToken.expires_at > now)
         .first()
     )
-    
+
     if not db_token:
         raise HTTPException(status_code=401, detail="Invalid or expired refresh token.")
 
@@ -193,12 +195,11 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         value=new_raw_token,
         httponly=True,
         secure=False,  # set True in production (HTTPS)
-        samesite="lax", 
+        samesite="lax",
         max_age=tokens.REFRESH_TTL_DAYS * 24 * 60 * 60,
         path="/",
     )
     return {"access_token": access_token}
-
 
 
 @router.post("/logout")
@@ -212,10 +213,25 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
             .filter(RefreshToken.revoked_at.is_(None))
             .first()
         )
-        
+
         if db_token:
             db_token.revoked_at = datetime.utcnow()
             db.commit()
 
     response.delete_cookie("refresh_token", path="/")
     return {"message": "logout successful"}
+
+
+@router.get("/search")
+def search_user(email: str, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == email).first()
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    return {
+        "password_salt": base64.b64encode(user.password_salt).decode("utf-8"),
+        "kdf_iterations": user.kdf_iterations,
+        "kdf_memory": user.kdf_memory,
+        "kdf_parallelism": user.kdf_parallelism,
+    }
