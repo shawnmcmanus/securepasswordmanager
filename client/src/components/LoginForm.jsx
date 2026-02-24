@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getApiUrl } from "../utils/api";
+import { deriveKeys } from "../utils/kdf";
 import styles from "../styles/LoginForm.module.css";
 
 function LoginForm() {
@@ -25,11 +26,34 @@ function LoginForm() {
 
     try {
       if (!verifyMfa) {
+        // Step 1: fetch salt and KDF params from server
+        const saltRes = await fetch(`${API_BASE_URL}/api/auth/salt`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+
+        if (!saltRes.ok) {
+          setError("Invalid email or password");
+          return;
+        }
+
+        const { password_salt, kdf_iterations, kdf_memory } = await saltRes.json();
+
+        // Step 2: derive auth_key client-side using master password + salt
+        const { authKey } = await deriveKeys(password, password_salt, {
+          iterations: kdf_iterations,
+          memory: kdf_memory,
+          parallelism: 4,
+          hashLength: 64,
+        });
+
+        // Step 3: send auth_key to server — master password never leaves the client
         const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, auth_key: authKey }),
         });
 
         const data = await res.json();
@@ -45,7 +69,7 @@ function LoginForm() {
         return;
       }
 
-      // MFA verification
+      // MFA verification — unchanged
       const res = await fetch(`${API_BASE_URL}/api/auth/login/mfa`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -84,7 +108,8 @@ function LoginForm() {
       setOtp("");
       navigate("/vault");
     } catch (err) {
-      setError(err.detail);
+      setError("Something went wrong. Please try again.");
+      console.error(err);
     } finally {
       setLoading(false);
     }
