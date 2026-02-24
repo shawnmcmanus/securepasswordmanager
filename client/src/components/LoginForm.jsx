@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getApiUrl } from "../utils/api";
 import styles from "../styles/LoginForm.module.css";
+import { argon2id } from "hash-wasm";
+import { encode, decode } from "base64-arraybuffer";
 
 function LoginForm() {
   const { setAuth } = useAuth();
@@ -25,11 +27,43 @@ function LoginForm() {
 
     try {
       if (!verifyMfa) {
+        // fetch parameters
+        const paramRes = await fetch(
+          `${API_BASE_URL}/api/auth/search?email=${encodeURIComponent(email)}`,
+        );
+
+        if (!paramRes.ok) {
+          const err = await paramRes.json();
+          setError(err.detail || "Incorrect email or password");
+          return;
+        }
+
+        const paramData = await paramRes.json();
+
+        // creates masterKey
+        const masterKey = await argon2id({
+          password: new TextEncoder().encode(password),
+          salt: new Uint8Array(decode(paramData.password_salt)),
+          parallelism: paramData.kdf_parallelism,
+          iterations: paramData.kdf_iterations,
+          memorySize: paramData.kdf_memory,
+          hashLength: 64,
+          outputType: "binary",
+        });
+
+        // split two keys
+        const encryptionKey = masterKey.subarray(0, 32);
+        const authKey = masterKey.subarray(32, 64);
+
+        // create password-verifier
+        const hashBuffer = await crypto.subtle.digest("SHA-256", authKey);
+        const password_verifier = encode(hashBuffer);
+
         const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, password_verifier }),
         });
 
         const data = await res.json();

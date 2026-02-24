@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from app.core import tokens
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
+import base64
 import pyotp
 import jwt
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getFaviconUrl } from "../utils/favicon";
 
-function EntryDetails({ selectedEntry }) {
+function EntryDetails({ selectedEntry, onEdit, onDelete }) {
   const [isHovering, setIsHovering] = useState(false);
   const [copied, setCopied] = useState(false);
   const [faviconError, setFaviconError] = useState(false);
@@ -17,6 +17,18 @@ function EntryDetails({ selectedEntry }) {
       } catch (err) {
         console.error('Failed to copy password:', err);
       }
+    }
+  };
+
+  const handleEdit = () => {
+    if (onEdit && selectedEntry) {
+      onEdit(selectedEntry);
+    }
+  };
+
+  const handleDelete = () => {
+    if (onDelete && selectedEntry) {
+      onDelete(selectedEntry.id);
     }
   };
 
@@ -81,6 +93,44 @@ function EntryDetails({ selectedEntry }) {
           </a>
         </div>
       )}
+
+      <div className="details-actions" style={{ 
+        marginTop: "20px", 
+        display: "flex", 
+        gap: "10px",
+        justifyContent: "flex-end"
+      }}>
+        <button
+          onClick={handleEdit}
+          className="details-button edit"
+          style={{
+            padding: "8px 16px",
+            backgroundColor: "#007bff",
+            color: "white",
+            border: "none",
+            borderRadius: "4px",
+            cursor: "pointer",
+            fontSize: "14px"
+          }}
+        >
+          Edit
+        </button>
+        <button
+          onClick={handleDelete}
+          className="details-button delete"
+          style={{
+            padding: "8px 16px",
+            backgroundColor: "#dc3545",
+            color: "white",
+            border: "none",
+            borderRadius: "4px",
+            cursor: "pointer",
+            fontSize: "14px"
+          }}
+        >
+          Delete
+        </button>
+      </div>
     </div>
   );
 }
