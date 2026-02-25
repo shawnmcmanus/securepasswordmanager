@@ -51,6 +51,7 @@ def create_users(payload: UserCreate, db: Session = Depends(get_db)):
     salt = b""
     kdf_iterations = 0
     kdf_memory = 5
+    kdf_parallelism = 1
 
     user = User(
             name=payload.name,
@@ -60,6 +61,9 @@ def create_users(payload: UserCreate, db: Session = Depends(get_db)):
             kdf_algorithm="argon2id",
             kdf_iterations=kdf_iterations,
             kdf_memory=kdf_memory,
+            kdf_parallelism=kdf_parallelism,
+            mfa_enabled=False,
+            mfa_setup=False,
         )
 
     try:
