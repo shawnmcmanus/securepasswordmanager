@@ -5,8 +5,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Prefer Cloud Run DB if available, otherwise fall back to local
-DATABASE_URL = os.getenv("CLOUD_DATABASE_URL")
+ENV = os.getenv("ENV", "local")
+
+if ENV == "production":
+    DATABASE_URL = os.getenv("CLOUD_DATABASE_URL")
+else:
+    DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:
     raise ValueError("No database URL configured")
