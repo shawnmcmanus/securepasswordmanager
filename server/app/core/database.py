@@ -19,7 +19,6 @@ else:
     DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:
-    print(f"DB_USER={DB_USER}, DB_NAME={DB_NAME}, INSTANCE={INSTANCE_CONNECTION_NAME}, DB_PASSWORD={'set' if DB_PASSWORD else 'missing'}")
     raise ValueError("No database URL configured")
 
 engine = create_engine(DATABASE_URL)
