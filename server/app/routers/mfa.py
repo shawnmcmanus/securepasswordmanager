@@ -13,6 +13,7 @@ router = APIRouter()
 
 
 class UserOtpInput(BaseModel):
+    user_id: int
     otp: str
 
 
