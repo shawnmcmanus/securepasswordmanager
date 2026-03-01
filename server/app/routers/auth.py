@@ -106,8 +106,7 @@ def get_salt(body: SaltRequest, db: Session = Depends(get_db)):
       - auth_key  → sent to /auth/login for verification
       - encrypt_key → used client-side to decrypt vault (never sent to server)
 
-    Returns a generic 404 whether the email exists or not to prevent
-    user enumeration attacks.
+    Returns a 404 if no account is found with the given email.
     """
     user = db.query(User).filter(User.email == body.email).first()
 
