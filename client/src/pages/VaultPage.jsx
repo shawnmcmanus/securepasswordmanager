@@ -1,120 +1,143 @@
 import "../styles/VaultPage.css";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import EntryDetails from "../components/EntryDetails";
 import EntryItem from "../components/EntryItem";
-
-const mockEntries = [
-  {
-    id: 1,
-    serviceName: "Dropbox",
-    username: "wendy.c.appleseed@gmail.com",
-    password: "MySecurePassword123!",
-    website: "https://www.dropbox.com"
-  },
-  {
-    id: 2,
-    serviceName: "Amazon",
-    username: "wendy.c.appleseed@gmail.com",
-    password: "AmazonPass456!",
-    website: "https://www.amazon.com"
-  },
-  {
-    id: 3,
-    serviceName: "Facebook",
-    username: "wendy.appleseed@facebook.com",
-    password: "FbSecure2024!",
-    website: "https://www.facebook.com"
-  },
-  {
-    id: 4,
-    serviceName: "Gmail",
-    username: "wendy.c.appleseed@gmail.com",
-    password: "GmailPass789!",
-    website: "https://mail.google.com"
-  },
-  {
-    id: 5,
-    serviceName: "GitHub",
-    username: "wendy.appleseed",
-    password: "GitHubDev2024!",
-    website: "https://github.com"
-  },
-  {
-    id: 6,
-    serviceName: "Netflix",
-    username: "wendy.appleseed@netflix.com",
-    password: "NetflixWatch123!",
-    website: "https://www.netflix.com"
-  },
-  {
-    id: 7,
-    serviceName: "Spotify",
-    username: "wendy.appleseed@spotify.com",
-    password: "SpotifyMusic456!",
-    website: "https://www.spotify.com"
-  },
-  {
-    id: 8,
-    serviceName: "Twitter",
-    username: "@wendy_appleseed",
-    password: "TwitterX2024!",
-    website: "https://twitter.com"
-  },
-  {
-    id: 9,
-    serviceName: "Instagram",
-    username: "wendy.appleseed",
-    password: "InstaGram789!",
-    website: "https://www.instagram.com"
-  },
-  {
-    id: 10,
-    serviceName: "LinkedIn",
-    username: "wendy.appleseed@linkedin.com",
-    password: "LinkedInPro123!",
-    website: "https://www.linkedin.com"
-  },
-  {
-    id: 11,
-    serviceName: "PayPal",
-    username: "wendy.c.appleseed@gmail.com",
-    password: "PayPalSecure456!",
-    website: "https://www.paypal.com"
-  },
-  {
-    id: 12,
-    serviceName: "Apple ID",
-    username: "wendy.c.appleseed@icloud.com",
-    password: "AppleID2024!",
-    website: "https://appleid.apple.com"
-  },
-  {
-    id: 13,
-    serviceName: "Microsoft",
-    username: "wendy.appleseed@outlook.com",
-    password: "Microsoft365!",
-    website: "https://account.microsoft.com"
-  },
-  {
-    id: 14,
-    serviceName: "Adobe",
-    username: "wendy.appleseed@adobe.com",
-    password: "AdobeCreative789!",
-    website: "https://www.adobe.com"
-  }
-];
+import EntryForm from "../components/EntryForm";
+import { getVaultItems, createVaultItem, updateVaultItem, deleteVaultItem } from "../services/vaultService";
+import { importEncryptionKey } from "../utils/crypto";
 
 function VaultPage() {
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading, accessToken } = useAuth();
   const [entries, setEntries] = useState([]);
-  const [selectedEntryId, setSelectedEntryId] = useState(1);
+  const [selectedEntryId, setSelectedEntryId] = useState(null);
+  const [isLoadingEntries, setIsLoadingEntries] = useState(true);
+  const [error, setError] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [editingEntry, setEditingEntry] = useState(null);
+  const [encryptionKey, setEncryptionKey] = useState(null);
+
+  // Get encryption key from sessionStorage
+  // TODO: Remove hardcoded key and implement proper key derivation during login
+  useEffect(() => {
+    const storedKey = sessionStorage.getItem("encryptionKey");
+    if (storedKey) {
+      // Import the key from stored material
+      importEncryptionKey(storedKey)
+        .then(key => setEncryptionKey(key))
+        .catch(err => {
+          console.error("Failed to import encryption key:", err);
+          setError("Failed to load encryption key. Please log in again.");
+        });
+    } else {
+      // HARDCODED KEY FOR TESTING ONLY - REMOVE IN PRODUCTION
+      // This is a 32-byte (256-bit) key encoded as base64 for AES-256
+      // TODO: Replace with proper key derivation from master password during login
+      const testKeyBase64 = "NtFcvGuj7n+TZ0uYOfUf++i9QHKZZZoMWU84A5q52nc=";
+      console.warn("⚠️ Using hardcoded encryption key for testing. This should be removed in production!");
+      importEncryptionKey(testKeyBase64)
+        .then(key => setEncryptionKey(key))
+        .catch(err => {
+          console.error("Failed to import hardcoded encryption key:", err);
+          setError("Failed to load encryption key.");
+        });
+    }
+  }, []);
+
+  const fetchEntries = useCallback(async () => {
+    if (!encryptionKey || !accessToken) {
+      return;
+    }
+
+    setIsLoadingEntries(true);
+    setError(null);
+    
+    try {
+      const fetchedEntries = await getVaultItems(encryptionKey, accessToken);
+      setEntries(fetchedEntries);
+      
+      // Auto-select first entry if available and none selected
+      if (fetchedEntries.length > 0 && !selectedEntryId) {
+        setSelectedEntryId(fetchedEntries[0].id);
+      } else if (fetchedEntries.length === 0) {
+        setSelectedEntryId(null);
+      }
+    } catch (err) {
+      console.error("Error fetching vault items:", err);
+      setError(err.message || "Failed to load vault items");
+    } finally {
+      setIsLoadingEntries(false);
+    }
+  }, [encryptionKey, accessToken, selectedEntryId]);
 
   useEffect(() => {
-    // Simulate loading
-    setEntries(mockEntries);
-  }, []);
+    if (encryptionKey && accessToken && isAuthenticated) {
+      fetchEntries();
+    }
+  }, [encryptionKey, accessToken, isAuthenticated, fetchEntries]);
+
+  const handleAddEntry = () => {
+    setEditingEntry(null);
+    setShowForm(true);
+  };
+
+  const handleEditEntry = (entry) => {
+    setEditingEntry(entry);
+    setShowForm(true);
+  };
+
+  const handleDeleteEntry = async (entryId) => {
+    if (!window.confirm("Are you sure you want to delete this entry?")) {
+      return;
+    }
+
+    try {
+      await deleteVaultItem(entryId, accessToken);
+      
+      setEntries(prev => prev.filter(e => e.id !== entryId));
+    
+      if (selectedEntryId === entryId) {
+        const remainingEntries = entries.filter(e => e.id !== entryId);
+        setSelectedEntryId(remainingEntries.length > 0 ? remainingEntries[0].id : null);
+      }
+    } catch (err) {
+      console.error("Error deleting entry:", err);
+      setError(err.message || "Failed to delete entry");
+    }
+  };
+
+  const handleFormSubmit = async (entryData) => {
+    if (!encryptionKey || !accessToken) {
+      setError("Missing encryption key or access token");
+      return;
+    }
+
+    try {
+      if (editingEntry) {
+        const updatedEntry = await updateVaultItem(editingEntry.id, entryData, encryptionKey, accessToken);
+        setEntries(prev => prev.map(e => e.id === updatedEntry.id ? updatedEntry : e));
+        setSelectedEntryId(updatedEntry.id);
+      } else {
+        const newEntry = await createVaultItem(entryData, encryptionKey, accessToken);
+        setEntries(prev => [...prev, newEntry]);
+        setSelectedEntryId(newEntry.id);
+      }
+      
+      setShowForm(false);
+      setEditingEntry(null);
+      setError(null);
+    } catch (err) {
+      console.error("Error saving entry:", err);
+      setError(err.message || "Failed to save entry");
+      throw err; // Re-throw so form can handle it
+    }
+  };
+
+  const handleFormCancel = () => {
+    setShowForm(false);
+    setEditingEntry(null);
+  };
 
   if (loading) {
     return <div>Loading...</div>;
@@ -124,27 +147,64 @@ function VaultPage() {
     return <Navigate to="/login" />;
   }
 
+  const selectedEntry = entries.find(entry => entry.id === selectedEntryId);
+
   return (
     <div className="vault-container">
       <div className="vault-topbar">
-        <button> + Add Entry </button>
+        <button onClick={handleAddEntry}> + Add Entry </button>
       </div>
+      
+      {error && (
+        <div className="vault-error" style={{ 
+          padding: "10px", 
+          margin: "10px", 
+          backgroundColor: "#fee", 
+          color: "#c00",
+          borderRadius: "4px"
+        }}>
+          {error}
+        </div>
+      )}
+
       <div className="vault-content">
-        <div className="vault-sidebar">
-          {entries.map(entry => (
-            <EntryItem
-              key={entry.id}
-              entry={entry}
-              isSelected={selectedEntryId === entry.id}
-              onClick={() => setSelectedEntryId(entry.id)}
+        {isLoadingEntries ? (
+          <div style={{ padding: "20px", textAlign: "center" }}>Loading vault items...</div>
+        ) : showForm ? (
+          <div className="vault-details">
+            <EntryForm
+              entry={editingEntry}
+              onSubmit={handleFormSubmit}
+              onCancel={handleFormCancel}
             />
-          ))}
-        </div>
-        <div className="vault-details">
-          <EntryDetails 
-            selectedEntry={entries.find(entry => entry.id === selectedEntryId)}
-          />
-        </div>
+          </div>
+        ) : (
+          <>
+            <div className="vault-sidebar">
+              {entries.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", color: "#666" }}>
+                  No entries yet. Click "Add Entry" to get started.
+                </div>
+              ) : (
+                entries.map(entry => (
+                  <EntryItem
+                    key={entry.id}
+                    entry={entry}
+                    isSelected={selectedEntryId === entry.id}
+                    onClick={() => setSelectedEntryId(entry.id)}
+                  />
+                ))
+              )}
+            </div>
+            <div className="vault-details">
+              <EntryDetails 
+                selectedEntry={selectedEntry}
+                onEdit={handleEditEntry}
+                onDelete={handleDeleteEntry}
+              />
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

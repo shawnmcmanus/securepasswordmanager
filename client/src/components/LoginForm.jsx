@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getApiUrl } from "../utils/api";
 import { deriveKeys } from "../utils/kdf";
 import styles from "../styles/LoginForm.module.css";
+import { argon2id } from "hash-wasm";
+import { encode, decode } from "base64-arraybuffer";
 
 function LoginForm() {
   const { setAuth } = useAuth();

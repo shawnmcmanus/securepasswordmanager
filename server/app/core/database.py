@@ -9,7 +9,7 @@ load_dotenv()
 DATABASE_URL = os.getenv("CLOUD_DATABASE_URL") or os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:
-    raise ValueError("No database URL configured")
+    raise ValueError("No database URL configured. Please set CLOUD_DATABASE_URL or DATABASE_URL in your .env file")
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

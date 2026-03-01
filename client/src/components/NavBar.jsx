@@ -19,6 +19,9 @@ function NavBar() {
 
     return (
         <nav className="nav-links">
+            <Link to="/faq" className="nav-link">
+                FAQ
+            </Link>
             {isAuthenticated ? (
                 <>
                     <Link to="/vault" className="nav-link">

@@ -9,8 +9,13 @@ from app.models.refresh_token import RefreshToken
 from fastapi import APIRouter
 from datetime import datetime, timedelta
 from app.core import tokens
+<<<<<<< HEAD
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
+=======
+from app.auth.dependencies import get_user_by_id
+import base64
+>>>>>>> origin/main
 import pyotp
 import jwt
 
@@ -36,14 +41,22 @@ ph = PasswordHasher(
 # -------------------------------------------------------------------
 class UserLogIn(BaseModel):
     email: EmailStr
+<<<<<<< HEAD
     auth_key: str  # Client-derived auth_key (replaces raw password)
+=======
+    password_verifier: str
+>>>>>>> origin/main
 
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {
                     "email": "janedoe123@gmail.com",
+<<<<<<< HEAD
                     "auth_key": "<hex or base64 string derived from KDF>"
+=======
+                    "password_verifier": "ThisIsAllATest537!"
+>>>>>>> origin/main
                 }
             ]
         }
@@ -186,10 +199,7 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
 # -------------------------------------------------------------------
 @router.post("/login/mfa")
 def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.user_id == payload.user_id).first()
-
-    if not user:
-        raise HTTPException(status_code=401, detail="MFA not active")
+    user = get_user_by_id(payload.user_id, db)
 
     if not user.mfa_enabled:
         raise HTTPException(status_code=401, detail="MFA not active")
@@ -256,12 +266,9 @@ def me(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Invalid or expired access token")
 
     user_id = int(payload["sub"])
+    user = get_user_by_id(user_id, db)
+    return {"id": user.user_id, "name": user.name, "email": user.email}
 
-    user = db.query(User).filter(User.user_id == user_id).first()
-    if user:
-        return {"id": user.user_id, "name": user.name, "email": user.email}
-    else:
-        raise HTTPException(status_code=404, detail="User not found.")
 
 
 @router.post("/refresh")

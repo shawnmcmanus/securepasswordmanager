@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import text
 from app.core.database import get_db, Base, engine
-from .routers import auth, vault_items
+from .routers import auth, vault_items, mfa
 from pydantic import BaseModel
 from app.models.user import User
 import os
@@ -24,7 +24,8 @@ ph = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
 @app.get("/health")
 def health():
     return {"status": "ok"}
-  
+
+
 # Can either be kept or deleted and imported from a separate
 # 'create_tables' file
 Base.metadata.create_all(bind=engine)
