@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getApiUrl } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
+import { generateSalt, deriveKeys, KDF_DEFAULTS } from "../utils/kdf";
 import styles from "../styles/RegisterForm.module.css";
 import QRCode from "react-qr-code";
 
@@ -31,21 +32,34 @@ function RegisterForm() {
     try {
       if (password !== confirmPassword) {
         setErrorMessage("Passwords do not match");
-        setLoading(false);
         return;
       }
 
       if (password.length < 8) {
         setErrorMessage("Password must be at least 8 characters long");
-        setLoading(false);
         return;
       }
 
-      // creates user
+      // Step 1: generate a random salt client-side
+      const passwordSalt = generateSalt();
+
+      // Step 2: derive auth_key and encrypt_key from master password + salt
+      // encrypt_key is kept in memory for vault operations — never sent to server
+      const { authKey } = await deriveKeys(password, passwordSalt);
+
+      // Step 3: register with auth_key + salt + KDF params — raw password never sent
       const res = await fetch(`${API_BASE_URL}/api/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({
+          name,
+          email,
+          auth_key: authKey,
+          password_salt: passwordSalt,
+          kdf_algorithm: KDF_DEFAULTS.algorithm,
+          kdf_iterations: KDF_DEFAULTS.iterations,
+          kdf_memory: KDF_DEFAULTS.memory,
+        }),
       });
 
       const data = await res.json();

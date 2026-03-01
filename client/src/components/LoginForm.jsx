@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getApiUrl } from "../utils/api";
+import { deriveKeys } from "../utils/kdf";
 import styles from "../styles/LoginForm.module.css";
 import { argon2id } from "hash-wasm";
 import { encode, decode } from "base64-arraybuffer";
@@ -27,43 +28,34 @@ function LoginForm() {
 
     try {
       if (!verifyMfa) {
-        // fetch parameters
-        const paramRes = await fetch(
-          `${API_BASE_URL}/api/auth/search?email=${encodeURIComponent(email)}`,
-        );
+        // Step 1: fetch salt and KDF params from server
+        const saltRes = await fetch(`${API_BASE_URL}/api/auth/salt`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
 
-        if (!paramRes.ok) {
-          const err = await paramRes.json();
-          setError(err.detail || "Incorrect email or password");
+        if (!saltRes.ok) {
+          setError("Invalid email or password");
           return;
         }
 
-        const paramData = await paramRes.json();
+        const { password_salt, kdf_iterations, kdf_memory } = await saltRes.json();
 
-        // creates masterKey
-        const masterKey = await argon2id({
-          password: new TextEncoder().encode(password),
-          salt: new Uint8Array(decode(paramData.password_salt)),
-          parallelism: paramData.kdf_parallelism,
-          iterations: paramData.kdf_iterations,
-          memorySize: paramData.kdf_memory,
+        // Step 2: derive auth_key client-side using master password + salt
+        const { authKey } = await deriveKeys(password, password_salt, {
+          iterations: kdf_iterations,
+          memory: kdf_memory,
+          parallelism: 4,
           hashLength: 64,
-          outputType: "binary",
         });
 
-        // split two keys
-        const encryptionKey = masterKey.subarray(0, 32);
-        const authKey = masterKey.subarray(32, 64);
-
-        // create password-verifier
-        const hashBuffer = await crypto.subtle.digest("SHA-256", authKey);
-        const password_verifier = encode(hashBuffer);
-
+        // Step 3: send auth_key to server — master password never leaves the client
         const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ email, password_verifier }),
+          body: JSON.stringify({ email, auth_key: authKey }),
         });
 
         const data = await res.json();
@@ -118,7 +110,8 @@ function LoginForm() {
       setOtp("");
       navigate("/vault");
     } catch (err) {
-      setError(err.detail);
+      setError("Something went wrong. Please try again.");
+      console.error(err);
     } finally {
       setLoading(false);
     }
