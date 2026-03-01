@@ -184,7 +184,7 @@ def login(user: UserLogIn, response: Response, db: Session = Depends(get_db)):
 
 
 # -------------------------------------------------------------------
-# MFA login — unchanged from original
+# MFA login
 # -------------------------------------------------------------------
 @router.post("/login/mfa")
 def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(get_db)):
@@ -238,7 +238,7 @@ def login_mfa(payload: MfaLoginInput, response: Response, db: Session = Depends(
 
 
 # -------------------------------------------------------------------
-# /me, /refresh, /logout — unchanged from original
+# /me, /refresh, /logout
 # -------------------------------------------------------------------
 @router.get("/me")
 def me(request: Request, db: Session = Depends(get_db)):

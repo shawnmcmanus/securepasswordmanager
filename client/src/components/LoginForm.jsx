@@ -71,7 +71,7 @@ function LoginForm() {
         return;
       }
 
-      // MFA verification — unchanged
+      // MFA verification
       const res = await fetch(`${API_BASE_URL}/api/auth/login/mfa`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

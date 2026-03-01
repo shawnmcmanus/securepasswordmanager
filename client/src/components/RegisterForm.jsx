@@ -79,7 +79,7 @@ function RegisterForm() {
         data.access_token,
       );
 
-      // get_uri call — unchanged
+      // get_uri call
       const uriRes = await fetch(
         `${API_BASE_URL}/api/mfa?user_id=${data.user_id}`,
       );
@@ -98,7 +98,7 @@ function RegisterForm() {
     }
   };
 
-  // verify otp call — unchanged
+  // verify otp call
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     setErrorMessage("");
