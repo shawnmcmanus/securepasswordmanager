@@ -310,6 +310,33 @@
   opacity: 0.8;
 }
 
+.copy-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  padding: 3px 5px;
+  cursor: pointer;
+  color: #aaa;
+  flex-shrink: 0;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+  line-height: 1;
+}
+
+.copy-icon-btn:hover {
+  color: #0066cc;
+  border-color: #0066cc;
+  background-color: #f0f6ff;
+}
+
+.copy-icon-btn.copied {
+  color: #28a745;
+  border-color: #28a745;
+  background-color: #f0fff4;
+}
+
 .copied-message {
   color: #28a745;
   font-size: 12px;
