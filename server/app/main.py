@@ -52,6 +52,7 @@ class UserCreate(BaseModel):
     kdf_algorithm: str      # e.g. "argon2id"
     kdf_iterations: int     # e.g. 3
     kdf_memory: int         # e.g. 65536
+    kdf_parallelism: int    # e.g. 4
 
 
 @app.post("/api/users")
@@ -76,6 +77,7 @@ def create_users(payload: UserCreate, db: Session = Depends(get_db)):
         kdf_algorithm=payload.kdf_algorithm,
         kdf_iterations=payload.kdf_iterations,
         kdf_memory=payload.kdf_memory,
+        kdf_parallelism=payload.kdf_parallelism,
     )
 
     try:

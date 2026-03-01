@@ -51,7 +51,7 @@ function RegisterForm() {
       const res = await fetch(`${API_BASE_URL}/api/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+          body: JSON.stringify({
           name,
           email,
           auth_key: authKey,
@@ -59,6 +59,7 @@ function RegisterForm() {
           kdf_algorithm: KDF_DEFAULTS.algorithm,
           kdf_iterations: KDF_DEFAULTS.iterations,
           kdf_memory: KDF_DEFAULTS.memory,
+          kdf_parallelism: KDF_DEFAULTS.parallelism,
         }),
       });
 
