@@ -89,10 +89,6 @@ function VaultPage() {
   };
 
   const handleDeleteEntry = async (entryId) => {
-    if (!window.confirm("Are you sure you want to delete this entry?")) {
-      return;
-    }
-
     try {
       await deleteVaultItem(entryId, accessToken);
       
