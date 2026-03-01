@@ -38,22 +38,14 @@ ph = PasswordHasher(
 # -------------------------------------------------------------------
 class UserLogIn(BaseModel):
     email: EmailStr
-<<<<<<< HEAD
     auth_key: str  # Client-derived auth_key (replaces raw password)
-=======
-    password_verifier: str
->>>>>>> origin/main
 
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {
                     "email": "janedoe123@gmail.com",
-<<<<<<< HEAD
                     "auth_key": "<hex or base64 string derived from KDF>"
-=======
-                    "password_verifier": "ThisIsAllATest537!"
->>>>>>> origin/main
                 }
             ]
         }
