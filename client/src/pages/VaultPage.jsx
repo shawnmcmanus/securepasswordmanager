@@ -30,15 +30,7 @@ function VaultPage() {
           setError("Failed to load encryption key. Please log in again.");
         });
     } else {
-      // HARDCODED KEY FOR TESTING ONLY - REMOVE IN PRODUCTION
-      const testKeyBase64 = "NtFcvGuj7n+TZ0uYOfUf++i9QHKZZZoMWU84A5q52nc=";
-      console.warn("⚠️ Using hardcoded encryption key for testing. This should be removed in production!");
-      importEncryptionKey(testKeyBase64)
-        .then(key => setEncryptionKey(key))
-        .catch(err => {
-          console.error("Failed to import hardcoded encryption key:", err);
-          setError("Failed to load encryption key.");
-        });
+      setError("No encryption key found. Please log in again.");
     }
   }, []);
 

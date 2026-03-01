@@ -42,13 +42,17 @@ function LoginForm() {
 
         const { password_salt, kdf_iterations, kdf_memory } = await saltRes.json();
 
-        // Step 2: derive auth_key client-side using master password + salt
-        const { authKey } = await deriveKeys(password, password_salt, {
+        // Step 2: derive auth_key and encrypt_key client-side using master password + salt
+        const { authKey, encryptKey } = await deriveKeys(password, password_salt, {
           iterations: kdf_iterations,
           memory: kdf_memory,
           parallelism: 4,
           hashLength: 64,
         });
+
+        // Store encrypt_key in sessionStorage for vault use — never sent to server
+        const encryptKeyBytes = new Uint8Array(encryptKey.match(/.{2}/g).map(b => parseInt(b, 16)));
+        sessionStorage.setItem("encryptionKey", encode(encryptKeyBytes.buffer));
 
         // Step 3: send auth_key to server — master password never leaves the client
         const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
