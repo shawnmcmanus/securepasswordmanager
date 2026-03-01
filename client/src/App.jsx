@@ -4,6 +4,7 @@ import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import VaultPage from './pages/VaultPage'
+import FaqPage from './pages/FaqPage'
 import { useAuth } from "./context/AuthContext";
 import { getApiUrl } from "./utils/api";
 
@@ -72,6 +73,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/vault" element={<VaultPage />} />
+        <Route path="/faq" element={<FaqPage />} />
       </Routes>
     </MainLayout>
   )
