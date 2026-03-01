@@ -2,8 +2,8 @@
 .vault-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 140px); /* Header (~80px) + Footer (~60px) */
-  width: calc(100% + 4rem); /* Counteract MainLayout padding (2rem each side) */
+  height: calc(100vh - 140px);
+  width: calc(100% + 4rem);
   margin: -2rem;
   padding: 0;
   align-self: stretch;
@@ -43,7 +43,7 @@
   flex: 1;
   overflow: hidden;
   background: white;
-  min-height: 0; /* Allows flex children to shrink */
+  min-height: 0;
 }
 
 /* Left Sidebar */
@@ -146,6 +146,12 @@
   background: #fafafa;
   display: flex;
   justify-content: center;
+}
+
+/* Form mode — EntryForm handles its own padding and scrolling */
+.vault-details--form {
+  padding: 0;
+  align-items: stretch;
 }
 
 .details-empty {
@@ -255,12 +261,8 @@
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 .details-website {

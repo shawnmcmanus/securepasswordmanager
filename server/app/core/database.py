@@ -5,8 +5,18 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Prefer Cloud Run DB if available, otherwise fall back to local
-DATABASE_URL = os.getenv("CLOUD_DATABASE_URL") or os.getenv("DATABASE_URL")
+DB_USER = os.getenv("DB_USER")
+DB_NAME = os.getenv("DB_NAME")
+INSTANCE_CONNECTION_NAME = os.getenv("INSTANCE_CONNECTION_NAME")
+DB_PASSWORD = os.getenv("DB_PASSWORD")
+
+if DB_USER and DB_NAME and INSTANCE_CONNECTION_NAME and DB_PASSWORD:
+    DATABASE_URL = (
+        f"postgresql+psycopg2://{DB_USER}:{DB_PASSWORD}"
+        f"@/{DB_NAME}?host=/cloudsql/{INSTANCE_CONNECTION_NAME}"
+    )
+else:
+    DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:
     raise ValueError("No database URL configured. Please set CLOUD_DATABASE_URL or DATABASE_URL in your .env file")

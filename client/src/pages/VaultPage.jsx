@@ -19,11 +19,9 @@ function VaultPage() {
   const [encryptionKey, setEncryptionKey] = useState(null);
 
   // Get encryption key from sessionStorage
-  // TODO: Remove hardcoded key and implement proper key derivation during login
   useEffect(() => {
     const storedKey = sessionStorage.getItem("encryptionKey");
     if (storedKey) {
-      // Import the key from stored material
       importEncryptionKey(storedKey)
         .then(key => setEncryptionKey(key))
         .catch(err => {
@@ -32,8 +30,6 @@ function VaultPage() {
         });
     } else {
       // HARDCODED KEY FOR TESTING ONLY - REMOVE IN PRODUCTION
-      // This is a 32-byte (256-bit) key encoded as base64 for AES-256
-      // TODO: Replace with proper key derivation from master password during login
       const testKeyBase64 = "NtFcvGuj7n+TZ0uYOfUf++i9QHKZZZoMWU84A5q52nc=";
       console.warn("⚠️ Using hardcoded encryption key for testing. This should be removed in production!");
       importEncryptionKey(testKeyBase64)
@@ -52,12 +48,11 @@ function VaultPage() {
 
     setIsLoadingEntries(true);
     setError(null);
-    
+
     try {
       const fetchedEntries = await getVaultItems(encryptionKey, accessToken);
       setEntries(fetchedEntries);
-      
-      // Auto-select first entry if available and none selected
+
       if (fetchedEntries.length > 0 && !selectedEntryId) {
         setSelectedEntryId(fetchedEntries[0].id);
       } else if (fetchedEntries.length === 0) {
@@ -94,9 +89,7 @@ function VaultPage() {
 
     try {
       await deleteVaultItem(entryId, accessToken);
-      
       setEntries(prev => prev.filter(e => e.id !== entryId));
-    
       if (selectedEntryId === entryId) {
         const remainingEntries = entries.filter(e => e.id !== entryId);
         setSelectedEntryId(remainingEntries.length > 0 ? remainingEntries[0].id : null);
@@ -123,14 +116,13 @@ function VaultPage() {
         setEntries(prev => [...prev, newEntry]);
         setSelectedEntryId(newEntry.id);
       }
-      
       setShowForm(false);
       setEditingEntry(null);
       setError(null);
     } catch (err) {
       console.error("Error saving entry:", err);
       setError(err.message || "Failed to save entry");
-      throw err; // Re-throw so form can handle it
+      throw err;
     }
   };
 
@@ -154,12 +146,12 @@ function VaultPage() {
       <div className="vault-topbar">
         <button onClick={handleAddEntry}> + Add Entry </button>
       </div>
-      
+
       {error && (
-        <div className="vault-error" style={{ 
-          padding: "10px", 
-          margin: "10px", 
-          backgroundColor: "#fee", 
+        <div className="vault-error" style={{
+          padding: "10px",
+          margin: "10px",
+          backgroundColor: "#fee",
           color: "#c00",
           borderRadius: "4px"
         }}>
@@ -171,7 +163,7 @@ function VaultPage() {
         {isLoadingEntries ? (
           <div style={{ padding: "20px", textAlign: "center" }}>Loading vault items...</div>
         ) : showForm ? (
-          <div className="vault-details">
+          <div className="vault-details vault-details--form">
             <EntryForm
               entry={editingEntry}
               onSubmit={handleFormSubmit}
@@ -197,7 +189,7 @@ function VaultPage() {
               )}
             </div>
             <div className="vault-details">
-              <EntryDetails 
+              <EntryDetails
                 selectedEntry={selectedEntry}
                 onEdit={handleEditEntry}
                 onDelete={handleDeleteEntry}
