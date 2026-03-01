@@ -259,7 +259,6 @@ def me(request: Request, db: Session = Depends(get_db)):
     return {"id": user.user_id, "name": user.name, "email": user.email}
 
 
-
 @router.post("/refresh")
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
     now = datetime.utcnow()
