@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { getFaviconUrl } from "../utils/favicon";
 
 function EntryDetails({ selectedEntry, onEdit, onDelete }) {
   const [isHovering, setIsHovering] = useState(false);
   const [copied, setCopied] = useState(false);
   const [faviconError, setFaviconError] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const faviconUrl = selectedEntry?.website ? getFaviconUrl(selectedEntry.website, 64) : null;
+
+  useEffect(() => {
+    setIsConfirmingDelete(false);
+  }, [selectedEntry?.id]);
 
   const handleCopyPassword = async () => {
     if (selectedEntry?.password) {
@@ -26,10 +31,19 @@ function EntryDetails({ selectedEntry, onEdit, onDelete }) {
     }
   };
 
-  const handleDelete = () => {
+  const handleDeleteClick = () => {
+    setIsConfirmingDelete(true);
+  };
+
+  const handleDeleteConfirm = () => {
     if (onDelete && selectedEntry) {
       onDelete(selectedEntry.id);
     }
+    setIsConfirmingDelete(false);
+  };
+
+  const handleDeleteCancel = () => {
+    setIsConfirmingDelete(false);
   };
 
   if (!selectedEntry) {
@@ -94,42 +108,37 @@ function EntryDetails({ selectedEntry, onEdit, onDelete }) {
         </div>
       )}
 
-      <div className="details-actions" style={{ 
-        marginTop: "20px", 
-        display: "flex", 
-        gap: "10px",
-        justifyContent: "flex-end"
-      }}>
-        <button
-          onClick={handleEdit}
-          className="details-button edit"
-          style={{
-            padding: "8px 16px",
-            backgroundColor: "#007bff",
-            color: "white",
-            border: "none",
-            borderRadius: "4px",
-            cursor: "pointer",
-            fontSize: "14px"
-          }}
-        >
-          Edit
-        </button>
-        <button
-          onClick={handleDelete}
-          className="details-button delete"
-          style={{
-            padding: "8px 16px",
-            backgroundColor: "#dc3545",
-            color: "white",
-            border: "none",
-            borderRadius: "4px",
-            cursor: "pointer",
-            fontSize: "14px"
-          }}
-        >
-          Delete
-        </button>
+      <div className="details-actions">
+        {isConfirmingDelete ? (
+          <div className="details-delete-confirm">
+            <span className="details-delete-confirm-text">
+              Delete entry <strong>{selectedEntry.serviceName}</strong>? This cannot be undone.
+            </span>
+            <div className="details-delete-confirm-buttons">
+              <button
+                onClick={handleDeleteCancel}
+                className="details-button cancel"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteConfirm}
+                className="details-button delete-confirm"
+              >
+                Yes, delete
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <button onClick={handleEdit} className="details-button edit">
+              Edit
+            </button>
+            <button onClick={handleDeleteClick} className="details-button delete">
+              Delete
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

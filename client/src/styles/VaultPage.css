@@ -17,8 +17,9 @@
   border-bottom: 1px solid #e0e0e0;
   background: white;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
+  gap: 16px;
 }
 
 .vault-topbar button {
@@ -52,6 +53,63 @@
   border-right: 1px solid #e0e0e0;
   overflow-y: auto;
   background: white;
+}
+
+/* Search Bar */
+.vault-search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.vault-search-icon {
+  position: absolute;
+  left: 0.85rem;
+  font-size: 0.95rem;
+  pointer-events: none;
+  user-select: none;
+}
+
+.vault-search {
+  width: 100%;
+  padding: 0.65rem 2.5rem 0.65rem 2.4rem;
+  font-size: 0.95rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  outline: none;
+  background: #fafafa;
+  color: #333;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
+}
+
+.vault-search:focus {
+  border-color: #0066cc;
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.12);
+  background: white;
+}
+
+.vault-search::placeholder {
+  color: #aaa;
+}
+
+.vault-search-clear {
+  position: absolute;
+  right: 0.7rem;
+  background: none;
+  border: none;
+  color: #aaa;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  line-height: 1;
+  transition: color 0.15s ease;
+}
+
+.vault-search-clear:hover {
+  color: #555;
 }
 
 /* Entry Item */
@@ -283,4 +341,89 @@
   margin-top: 24px;
   font-size: 12px;
   color: #999;
+}
+
+/* Details Action Buttons */
+.details-actions {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.details-button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.details-button.edit {
+  background-color: #0066cc;
+  color: white;
+}
+
+.details-button.edit:hover {
+  background-color: #0052a3;
+}
+
+.details-button.delete {
+  background-color: #fff;
+  color: #dc3545;
+  border: 1px solid #dc3545;
+}
+
+.details-button.delete:hover {
+  background-color: #fff0f1;
+}
+
+/* Inline delete confirmation row */
+.details-delete-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  background-color: #fff8f8;
+  border: 1px solid #f5c6cb;
+  border-radius: 8px;
+  padding: 12px 16px;
+  width: 100%;
+  animation: fadeIn 0.15s ease;
+}
+
+.details-delete-confirm-text {
+  font-size: 14px;
+  color: #721c24;
+  flex: 1;
+  min-width: 0;
+}
+
+.details-delete-confirm-buttons {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.details-button.cancel {
+  background-color: #fff;
+  color: #555;
+  border: 1px solid #ccc;
+}
+
+.details-button.cancel:hover {
+  background-color: #f5f5f5;
+}
+
+.details-button.delete-confirm {
+  background-color: #dc3545;
+  color: white;
+}
+
+.details-button.delete-confirm:hover {
+  background-color: #b02a37;
 }

@@ -17,6 +17,7 @@ function VaultPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [encryptionKey, setEncryptionKey] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Get encryption key from sessionStorage
   useEffect(() => {
@@ -83,10 +84,6 @@ function VaultPage() {
   };
 
   const handleDeleteEntry = async (entryId) => {
-    if (!window.confirm("Are you sure you want to delete this entry?")) {
-      return;
-    }
-
     try {
       await deleteVaultItem(entryId, accessToken);
       setEntries(prev => prev.filter(e => e.id !== entryId));
@@ -139,11 +136,43 @@ function VaultPage() {
     return <Navigate to="/login" />;
   }
 
+  const fuzzyMatch = (text, query) => {
+    if (!query) return true;
+    const t = text.toLowerCase();
+    const q = query.toLowerCase();
+    let ti = 0;
+    for (let qi = 0; qi < q.length; qi++) {
+      ti = t.indexOf(q[qi], ti);
+      if (ti === -1) return false;
+      ti++;
+    }
+    return true;
+  };
+
+  const filteredEntries = entries.filter(entry =>
+    fuzzyMatch(entry.serviceName || "", searchQuery)
+  );
+
   const selectedEntry = entries.find(entry => entry.id === selectedEntryId);
 
   return (
     <div className="vault-container">
       <div className="vault-topbar">
+        <div className="vault-search-wrapper">
+          <span className="vault-search-icon">🔍</span>
+          <input
+            type="text"
+            className="vault-search"
+            placeholder="Search entries..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button className="vault-search-clear" onClick={() => setSearchQuery("")} aria-label="Clear search">
+              ✕
+            </button>
+          )}
+        </div>
         <button onClick={handleAddEntry}> + Add Entry </button>
       </div>
 
@@ -177,8 +206,12 @@ function VaultPage() {
                 <div style={{ padding: "20px", textAlign: "center", color: "#666" }}>
                   No entries yet. Click "Add Entry" to get started.
                 </div>
+              ) : filteredEntries.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", color: "#666" }}>
+                  No matching entries found.
+                </div>
               ) : (
-                entries.map(entry => (
+                filteredEntries.map(entry => (
                   <EntryItem
                     key={entry.id}
                     entry={entry}
