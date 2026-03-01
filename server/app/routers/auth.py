@@ -9,13 +9,10 @@ from app.models.refresh_token import RefreshToken
 from fastapi import APIRouter
 from datetime import datetime, timedelta
 from app.core import tokens
-<<<<<<< HEAD
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
-=======
 from app.auth.dependencies import get_user_by_id
 import base64
->>>>>>> origin/main
 import pyotp
 import jwt
 
