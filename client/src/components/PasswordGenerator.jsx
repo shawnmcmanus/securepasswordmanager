@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { generatePassword, scorePassword, strengthLabel } from "../utils/passwordGenerator";
-import styles from "../styles/PasswordGenerator.module.css";
+import styles from "../styles/Passwordgenerator.module.css";
 
 /**
  * PasswordGenerator
