@@ -7,6 +7,12 @@ import {
   uint8ArrayToBase64
 } from "../utils/crypto";
 
+function createHttpError(message, status) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
 function mapToEncryptedFormat(entry) {
   return {
     title: entry.serviceName || "",
@@ -44,7 +50,7 @@ export async function getVaultItems(encryptionKey, accessToken) {
     });
     
     if (!response.ok) {
-      throw new Error(`Failed to fetch vault items: ${response.statusText}`);
+      throw createHttpError(`Failed to fetch vault items: ${response.statusText}`, response.status);
     }
     
     const vaultItems = await response.json();
@@ -123,7 +129,7 @@ export async function createVaultItem(entry, encryptionKey, accessToken) {
     
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || `Failed to create vault item: ${response.statusText}`);
+      throw createHttpError(errorData.detail || `Failed to create vault item: ${response.statusText}`, response.status);
     }
     
     const createdItem = await response.json();
@@ -168,7 +174,7 @@ export async function updateVaultItem(id, entry, encryptionKey, accessToken) {
     
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || `Failed to update vault item: ${response.statusText}`);
+      throw createHttpError(errorData.detail || `Failed to update vault item: ${response.statusText}`, response.status);
     }
     
     const updatedItem = await response.json();
@@ -195,7 +201,7 @@ export async function deleteVaultItem(id, accessToken) {
     
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || `Failed to delete vault item: ${response.statusText}`);
+      throw createHttpError(errorData.detail || `Failed to delete vault item: ${response.statusText}`, response.status);
     }
   } catch (error) {
     console.error("Error deleting vault item:", error);
