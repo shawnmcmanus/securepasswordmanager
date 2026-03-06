@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback } from "react";
+import { getApiUrl } from "../utils/api";
 
 const AuthContext = createContext(null);
 
@@ -22,6 +23,23 @@ function AuthProvider({ children }) {
         setLoading(false);
     }, []);
 
+    // Silently exchange the HttpOnly refresh-token cookie for a new access token.
+    // Returns the new token on success, or throws (after calling clearAuth) on failure.
+    const refreshAccessToken = useCallback(async () => {
+        const API_BASE_URL = getApiUrl();
+        const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+            method: "POST",
+            credentials: "include",
+        });
+        if (!res.ok) {
+            clearAuth();
+            throw new Error("Session expired. Please log in again.");
+        }
+        const { access_token: newToken } = await res.json();
+        setAccessToken(newToken);
+        return newToken;
+    }, [clearAuth]);
+
     return (
         <AuthContext.Provider value={{
             user,
@@ -30,7 +48,8 @@ function AuthProvider({ children }) {
             loading,
             setLoading,
             setAuth,
-            clearAuth
+            clearAuth,
+            refreshAccessToken
         }}>
             {children}
         </AuthContext.Provider>

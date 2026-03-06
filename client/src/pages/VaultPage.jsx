@@ -1,15 +1,17 @@
 import "../styles/VaultPage.css";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import EntryDetails from "../components/EntryDetails";
 import EntryItem from "../components/EntryItem";
 import EntryForm from "../components/EntryForm";
 import { getVaultItems, createVaultItem, updateVaultItem, deleteVaultItem } from "../services/vaultService";
 import { importEncryptionKey } from "../utils/crypto";
+import { getApiUrl } from "../utils/api";
 
 function VaultPage() {
-  const { user, isAuthenticated, loading, accessToken } = useAuth();
+  const { user, isAuthenticated, loading, accessToken, clearAuth, refreshAccessToken } = useAuth();
+  const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
   const [selectedEntryId, setSelectedEntryId] = useState(null);
   const [isLoadingEntries, setIsLoadingEntries] = useState(true);
@@ -18,6 +20,14 @@ function VaultPage() {
   const [editingEntry, setEditingEntry] = useState(null);
   const [encryptionKey, setEncryptionKey] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Keep a ref in sync with accessToken so callbacks always read the latest
+  // value without needing to declare it as a useCallback dependency (which
+  // would cause spurious re-fetches after a silent token refresh).
+  const accessTokenRef = useRef(accessToken);
+  useEffect(() => {
+    accessTokenRef.current = accessToken;
+  }, [accessToken]);
 
   // Get encryption key from sessionStorage
   useEffect(() => {
@@ -30,12 +40,25 @@ function VaultPage() {
           setError("Failed to load encryption key. Please log in again.");
         });
     } else {
-      setError("No encryption key found. Please log in again.");
+      const doLogout = async () => {
+        try {
+          await fetch(`${getApiUrl()}/api/auth/logout`, {
+            method: "POST",
+            credentials: "include",
+          });
+        } catch (err) {
+          console.error("Logout error:", err);
+        } finally {
+          clearAuth();
+          navigate("/login");
+        }
+      };
+      doLogout();
     }
   }, []);
 
   const fetchEntries = useCallback(async () => {
-    if (!encryptionKey || !accessToken) {
+    if (!encryptionKey || !accessTokenRef.current) {
       return;
     }
 
@@ -43,27 +66,45 @@ function VaultPage() {
     setError(null);
 
     try {
-      const fetchedEntries = await getVaultItems(encryptionKey, accessToken);
+      let token = accessTokenRef.current;
+      let fetchedEntries;
+
+      try {
+        fetchedEntries = await getVaultItems(encryptionKey, token);
+      } catch (err) {
+        if (err.status === 401) {
+          // Access token expired — silently refresh and retry once
+          token = await refreshAccessToken();
+          accessTokenRef.current = token;
+          fetchedEntries = await getVaultItems(encryptionKey, token);
+        } else {
+          throw err;
+        }
+      }
+
       setEntries(fetchedEntries);
 
-      if (fetchedEntries.length > 0 && !selectedEntryId) {
-        setSelectedEntryId(fetchedEntries[0].id);
-      } else if (fetchedEntries.length === 0) {
-        setSelectedEntryId(null);
-      }
+      // Use the functional form so we don't need selectedEntryId as a dep
+      // (which would cause a re-fetch every time the user clicks an entry).
+      setSelectedEntryId(prevId => {
+        if (fetchedEntries.length === 0) return null;
+        if (!prevId) return fetchedEntries[0].id;
+        return prevId;
+      });
     } catch (err) {
       console.error("Error fetching vault items:", err);
       setError(err.message || "Failed to load vault items");
     } finally {
       setIsLoadingEntries(false);
     }
-  }, [encryptionKey, accessToken, selectedEntryId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encryptionKey, refreshAccessToken]);
 
   useEffect(() => {
-    if (encryptionKey && accessToken && isAuthenticated) {
+    if (encryptionKey && isAuthenticated) {
       fetchEntries();
     }
-  }, [encryptionKey, accessToken, isAuthenticated, fetchEntries]);
+  }, [encryptionKey, isAuthenticated, fetchEntries]);
 
   const handleAddEntry = () => {
     setEditingEntry(null);
@@ -77,7 +118,18 @@ function VaultPage() {
 
   const handleDeleteEntry = async (entryId) => {
     try {
-      await deleteVaultItem(entryId, accessToken);
+      let token = accessTokenRef.current;
+      try {
+        await deleteVaultItem(entryId, token);
+      } catch (err) {
+        if (err.status === 401) {
+          token = await refreshAccessToken();
+          accessTokenRef.current = token;
+          await deleteVaultItem(entryId, token);
+        } else {
+          throw err;
+        }
+      }
       setEntries(prev => prev.filter(e => e.id !== entryId));
       if (selectedEntryId === entryId) {
         const remainingEntries = entries.filter(e => e.id !== entryId);
@@ -90,21 +142,41 @@ function VaultPage() {
   };
 
   const handleFormSubmit = async (entryData) => {
-    if (!encryptionKey || !accessToken) {
+    if (!encryptionKey || !accessTokenRef.current) {
       setError("Missing encryption key or access token");
       return;
     }
 
     try {
-      if (editingEntry) {
-        const updatedEntry = await updateVaultItem(editingEntry.id, entryData, encryptionKey, accessToken);
-        setEntries(prev => prev.map(e => e.id === updatedEntry.id ? updatedEntry : e));
-        setSelectedEntryId(updatedEntry.id);
-      } else {
-        const newEntry = await createVaultItem(entryData, encryptionKey, accessToken);
-        setEntries(prev => [...prev, newEntry]);
-        setSelectedEntryId(newEntry.id);
+      let token = accessTokenRef.current;
+
+      const runSave = async (t) => {
+        if (editingEntry) {
+          return await updateVaultItem(editingEntry.id, entryData, encryptionKey, t);
+        } else {
+          return await createVaultItem(entryData, encryptionKey, t);
+        }
+      };
+
+      let result;
+      try {
+        result = await runSave(token);
+      } catch (err) {
+        if (err.status === 401) {
+          token = await refreshAccessToken();
+          accessTokenRef.current = token;
+          result = await runSave(token);
+        } else {
+          throw err;
+        }
       }
+
+      if (editingEntry) {
+        setEntries(prev => prev.map(e => e.id === result.id ? result : e));
+      } else {
+        setEntries(prev => [...prev, result]);
+      }
+      setSelectedEntryId(result.id);
       setShowForm(false);
       setEditingEntry(null);
       setError(null);
