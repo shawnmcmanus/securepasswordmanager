@@ -162,13 +162,8 @@
 }
 
 .faq-instructions {
-  margin-top: 0;
   color: #555;
   line-height: 1.7;
   font-size: 0.925rem;
   background: white;
-}
-
-.faq-instructions li {
-  margin-bottom: 0.5rem;
 }

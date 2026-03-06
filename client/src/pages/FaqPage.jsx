@@ -109,8 +109,10 @@ function FaqPage() {
       id,
       items: query.trim()
         ? items.filter(
-            ({ q, a }) =>
-              fuzzyMatch(query.trim(), q) || fuzzyMatch(query.trim(), a),
+            ({ q, a = "", instructions = [] }) =>
+              fuzzyMatch(query.trim(), q) ||
+              fuzzyMatch(query.trim(), a) ||
+              fuzzyMatch(query.trim(), instructions.join(" ")),
           )
         : items,
     }))
@@ -166,7 +168,7 @@ function FaqPage() {
                 open={isSearching || undefined}
               >
                 <summary className="faq-question">{q}</summary>
-                <p className="faq-answer">{a}</p>
+                {a && <p className="faq-answer">{a}</p>}
                 {instructions && (
                   <ol className="faq-instructions">
                     {instructions.map((step, index) => (
