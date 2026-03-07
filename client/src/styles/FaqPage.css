@@ -41,7 +41,9 @@
   outline: none;
   background: #fafafa;
   color: #333;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
   box-sizing: border-box;
 }
 
@@ -156,5 +158,12 @@
   font-size: 0.925rem;
   border-top: 1px solid #e8e8e8;
   margin: 0;
+  background: white;
+}
+
+.faq-instructions {
+  color: #555;
+  line-height: 1.7;
+  font-size: 0.925rem;
   background: white;
 }

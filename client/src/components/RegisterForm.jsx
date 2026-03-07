@@ -5,37 +5,43 @@ import { useAuth } from "../context/AuthContext";
 import { generateSalt, deriveKeys, KDF_DEFAULTS } from "../utils/kdf";
 import styles from "../styles/RegisterForm.module.css";
 import QRCode from "react-qr-code";
+import { useForm } from "react-hook-form";
 
 function RegisterForm() {
   const { setAuth } = useAuth();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [verifyMfa, setVerifyMfa] = useState(false);
   const [user, setUser] = useState(null);
   const [userId, setUserId] = useState(null);
   const [uri, setUri] = useState("");
-  const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // react-hook-form
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm();
+
+  // watch password for passwordStrength check
+  const passwordValue = watch("password");
 
   const API_BASE_URL = getApiUrl();
   const navigate = useNavigate();
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (data) => {
     setErrorMessage("");
     setLoading(true);
 
     try {
-      if (password !== confirmPassword) {
+      if (data.password !== data.confirmPassword) {
         setErrorMessage("Passwords do not match");
         return;
       }
 
-      if (password.length < 8) {
+      if (data.password.length < 8) {
         setErrorMessage("Password must be at least 8 characters long");
         return;
       }
@@ -45,15 +51,15 @@ function RegisterForm() {
 
       // Step 2: derive auth_key and encrypt_key from master password + salt
       // encrypt_key is kept in memory for vault operations — never sent to server
-      const { authKey } = await deriveKeys(password, passwordSalt);
+      const { authKey } = await deriveKeys(data.password, passwordSalt);
 
       // Step 3: register with auth_key + salt + KDF params — raw password never sent
       const res = await fetch(`${API_BASE_URL}/api/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-          name,
-          email,
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
           auth_key: authKey,
           password_salt: passwordSalt,
           kdf_algorithm: KDF_DEFAULTS.algorithm,
@@ -63,33 +69,32 @@ function RegisterForm() {
         }),
       });
 
-      const data = await res.json();
+      const userData = await res.json();
       if (!res.ok) {
-        setErrorMessage(data.detail || "Registration failed");
+        setErrorMessage(userData.detail || "Registration failed");
         return;
       }
 
       setUser({
-        id: data.user_id,
-        name: data.name,
-        email: data.email,
+        id: userData.user_id,
+        name: userData.name,
+        email: userData.email,
       });
-      setUserId(data.user_id);
+      setUserId(userData.user_id);
       setAuth(
-        { id: data.user_id, name: data.name, email: data.email },
-        data.access_token,
+        { id: userData.user_id, name: userData.name, email: userData.email },
+        userData.access_token,
       );
 
       // get_uri call
       const uriRes = await fetch(
-        `${API_BASE_URL}/api/mfa?user_id=${data.user_id}`,
+        `${API_BASE_URL}/api/mfa?user_id=${userData.user_id}`,
       );
       const uriData = await uriRes.json();
       if (!uriRes.ok) {
         setErrorMessage(uriData.detail || "Failed to get URI");
         return;
       }
-
       setUri(uriData.uri);
       setVerifyMfa(true);
     } catch (err) {
@@ -100,8 +105,7 @@ function RegisterForm() {
   };
 
   // verify otp call
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
+  const handleVerifyOtp = async (data) => {
     setErrorMessage("");
     setLoading(true);
 
@@ -109,7 +113,7 @@ function RegisterForm() {
       const otpRes = await fetch(`${API_BASE_URL}/api/mfa`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, otp }),
+        body: JSON.stringify({ user_id: userId, otp: data.otp }),
       });
 
       const otpData = await otpRes.json();
@@ -120,11 +124,9 @@ function RegisterForm() {
 
       setAuth(user, otpData.access_token);
       setVerifyMfa(false);
-      setOtp("");
       navigate("/vault");
     } catch (err) {
       setErrorMessage(err.message || "An error occurred");
-      setOtp("");
     } finally {
       setLoading(false);
     }
@@ -153,11 +155,11 @@ function RegisterForm() {
     return Math.min(score, 10);
   };
 
-  const passwordStrength = calculatePasswordStrength(password);
+  const passwordStrength = calculatePasswordStrength(passwordValue);
   const getStrengthColor = () => {
     if (passwordStrength < 3) return "#dc3545";
-    if (passwordStrength < 5) return "#ffc107";
-    if (passwordStrength < 7) return "#87ff07ff";
+    if (passwordStrength < 5) return "#ffa500";
+    if (passwordStrength < 7) return "#4caf50";
     return "#03771eff";
   };
   const getStrengthText = () => {
@@ -169,44 +171,55 @@ function RegisterForm() {
 
   return (
     <form
-      onSubmit={verifyMfa ? handleVerifyOtp : handleRegister}
+      onSubmit={handleSubmit(verifyMfa ? handleVerifyOtp : onSubmit)}
       className={styles.registerForm}
     >
-      {errorMessage && <p className={styles.errorMessage}>{errorMessage}</p>}
-
       {!verifyMfa && (
         <>
           <div className={styles.formGroup}>
-            <label>Full Name</label>
+            <label htmlFor="name">
+              Full Name <span className={styles.required}>*</span>
+            </label>
             <input
               type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
+              id="name"
               placeholder="Jane Doe"
+              {...register("name", { required: "Full name is required" })}
+              className={`${styles.input} ${errors.name ? styles.inputError : ""}`}
+              autoFocus
             />
+            {errors.name && (
+              <p className={styles.errorMessage}>{errors.name.message}</p>
+            )}
           </div>
 
           <div className={styles.formGroup}>
-            <label>Email Address</label>
+            <label htmlFor="email">
+              Email Address <span className={styles.required}>*</span>
+            </label>
             <input
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+              id="email"
               placeholder="you@example.com"
+              {...register("email", { required: "Email is required" })}
+              className={`${styles.input} ${errors.email ? styles.inputError : ""}`}
             />
+            {errors.email && (
+              <p className={styles.errorMessage}>{errors.email.message}</p>
+            )}
           </div>
 
           <div className={styles.formGroup}>
-            <label>Password</label>
+            <label htmlFor="password">
+              Password <span className={styles.required}>*</span>
+            </label>
             <div className={styles.passwordInputWrapper}>
               <input
                 type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
+                id="password"
                 placeholder="Create a strong password"
+                {...register("password", { required: "Password is required" })}
+                className={`${styles.input} ${errors.password ? styles.inputError : ""}`}
               />
               <button
                 type="button"
@@ -216,8 +229,11 @@ function RegisterForm() {
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
+            {errors.password && (
+              <p className={styles.errorMessage}>{errors.password.message}</p>
+            )}
 
-            {password && (
+            {passwordValue && (
               <div className={styles.passwordStrength}>
                 <div className={styles.strengthLabels}>
                   <span>Strength:</span>
@@ -239,46 +255,69 @@ function RegisterForm() {
           </div>
 
           <div className={styles.formGroup}>
-            <label>Confirm Password</label>
+            <label htmlFor="confirmPassword">
+              Confirm Password <span className={styles.required}>*</span>
+            </label>
             <input
               type={showPassword ? "text" : "password"}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
+              id="confirmPassword"
               placeholder="Re-enter your password"
+              {...register("confirmPassword", {
+                required: "Re-enter password",
+              })}
+              className={`${styles.input} ${errors.confirmPassword ? styles.inputError : ""}`}
             />
+            {errors.confirmPassword && (
+              <p className={styles.errorMessage}>
+                {errors.confirmPassword.message}
+              </p>
+            )}
           </div>
         </>
       )}
 
       {verifyMfa && (
         <div className={styles.formGroup}>
-          <label style={{ textAlign: "left" }}>
-            Scan the QR code using Google Authenticator
-          </label>
-          {uri && (
-            <QRCode
-              value={uri}
-              size={200}
-              style={{ height: "auto", maxWidth: "100%", width: "100%" }}
-              viewBox={`0 0 200 200`}
-            />
-          )}
-          <label style={{ textAlign: "left", paddingTop: "2px" }}>
-            Enter 6-digit code
+          <div className={styles.qrGroup}>
+            <p className={styles.qrMessage}>
+              Scan this QR code with Google Authenticator and enter the OTP.
+            </p>
+            {uri && (
+              <QRCode
+                value={uri}
+                size={150}
+                className={styles.qrCode}
+                viewBox={`0 0 150 150`}
+              />
+            )}
+          </div>
+
+          <label htmlFor="otp" className={styles.otpLabel}>
+            Enter 6-digit code <span className={styles.required}>*</span>
           </label>
           <input
             type="text"
-            value={otp}
-            onChange={(e) => setOtp(e.target.value)}
+            id="otp"
             placeholder="123456"
-            required
+            {...register("otp", {
+              required: "One-time password is required",
+              pattern: { value: /^\d{6}$/, message: "OTP must be 6 digits" },
+            })}
+            className={`${styles.otpInput} ${errors.otp ? styles.inputError : ""}`}
           />
+          {errors.otp && (
+            <p className={styles.errorMessage}>{errors.otp.message}</p>
+          )}
         </div>
+      )}
+
+      {errorMessage && (
+        <p style={{ color: "red", textAlign: "center" }}>{errorMessage}</p>
       )}
 
       <button
         type="submit"
+        name="button"
         className={`${styles.submitButton} ${loading ? styles.loading : ""}`}
         disabled={loading}
       >

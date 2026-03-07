@@ -14,7 +14,7 @@ const faqs = [
     items: [
       {
         q: "How do I create an account?",
-        a: "Click \"Get Started For Free\" on the home page or navigate to the Register page. Enter your email address and choose a strong master password. Your master password is the key to all your data — it is never sent to our servers.",
+        a: 'Click "Get Started For Free" on the home page or navigate to the Register page. Enter your email address and choose a strong master password. Your master password is the key to all your data — it is never sent to our servers.',
       },
       {
         q: "What is the master password?",
@@ -24,6 +24,16 @@ const faqs = [
         q: "How do I log in?",
         a: "Go to the Login page, enter your email and master password. If you have Multi-Factor Authentication (MFA) enabled, you will also be prompted for your authenticator code.",
       },
+      {
+        q: "How do I set up multi-factor authentication (MFA)?",
+        instructions: [
+          "Install or open the Google Authenticator app.",
+          'Tap "Get Started" and log in with your Google account (optional).',
+          'Add a new account by tapping "+" and choosing "Scan a QR Code".',
+          "Use your camera to scan the QR code on the second page of the registration form.",
+          "Enter the 6-digit code from the app to complete setup.",
+        ],
+      },
     ],
   },
   {
@@ -32,7 +42,7 @@ const faqs = [
     items: [
       {
         q: "How do I add a new password entry?",
-        a: "Once logged in, open the Vault page and click the \"+ Add Entry\" button. Fill in the service name, username, and password fields. The website URL field is optional. Click Save to encrypt and store the entry.",
+        a: 'Once logged in, open the Vault page and click the "+ Add Entry" button. Fill in the service name, username, and password fields. The website URL field is optional. Click Save to encrypt and store the entry.',
       },
       {
         q: "How do I edit or delete an entry?",
@@ -40,7 +50,7 @@ const faqs = [
       },
       {
         q: "Can I see my saved password?",
-        a: "Yes. When adding or editing an entry, click the \"Show\" button next to the password field to reveal the stored password in plain text.",
+        a: 'Yes. When adding or editing an entry, click the "Show" button next to the password field to reveal the stored password in plain text.',
       },
     ],
   },
@@ -58,11 +68,11 @@ const faqs = [
       },
       {
         q: "How do I use the generated password?",
-        a: "Click \"Use This Password\" to fill the generated password directly into the password field. You can also click \"Copy\" to copy it to your clipboard, or \"↻ Regenerate\" to get a fresh suggestion without changing your settings.",
+        a: 'Click "Use This Password" to fill the generated password directly into the password field. You can also click "Copy" to copy it to your clipboard, or "↻ Regenerate" to get a fresh suggestion without changing your settings.',
       },
       {
         q: "Can I type my own password instead?",
-        a: "Yes. You can dismiss the generator by clicking \"Hide generator\" and type your own password manually. A colour-coded strength bar will appear below the field showing Weak, Fair, Good, or Strong as you type.",
+        a: 'Yes. You can dismiss the generator by clicking "Hide generator" and type your own password manually. A colour-coded strength bar will appear below the field showing Weak, Fair, Good, or Strong as you type.',
       },
       {
         q: "How secure is the generated password?",
@@ -87,7 +97,7 @@ const faqs = [
         a: "All traffic between your browser and the server is sent over HTTPS, protecting your data in transit.",
       },
     ],
-  }
+  },
 ];
 
 function FaqPage() {
@@ -98,7 +108,12 @@ function FaqPage() {
       section,
       id,
       items: query.trim()
-        ? items.filter(({ q, a }) => fuzzyMatch(query.trim(), q) || fuzzyMatch(query.trim(), a))
+        ? items.filter(
+            ({ q, a = "", instructions = [] }) =>
+              fuzzyMatch(query.trim(), q) ||
+              fuzzyMatch(query.trim(), a) ||
+              fuzzyMatch(query.trim(), instructions.join(" ")),
+          )
         : items,
     }))
     .filter(({ items }) => items.length > 0);
@@ -123,7 +138,11 @@ function FaqPage() {
             onChange={(e) => setQuery(e.target.value)}
           />
           {isSearching && (
-            <button className="faq-search-clear" onClick={() => setQuery("")} aria-label="Clear search">
+            <button
+              className="faq-search-clear"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+            >
               ✕
             </button>
           )}
@@ -142,10 +161,21 @@ function FaqPage() {
         <section key={id} id={id} className="faq-section card">
           <h3 className="faq-section-title">{section}</h3>
           <div className="faq-list">
-            {items.map(({ q, a }) => (
-              <details key={q} className="faq-item" open={isSearching || undefined}>
+            {items.map(({ q, a, instructions }) => (
+              <details
+                key={q}
+                className="faq-item"
+                open={isSearching || undefined}
+              >
                 <summary className="faq-question">{q}</summary>
-                <p className="faq-answer">{a}</p>
+                {a && <p className="faq-answer">{a}</p>}
+                {instructions && (
+                  <ol className="faq-instructions">
+                    {instructions.map((step, index) => (
+                      <li key={index}>{step}</li>
+                    ))}
+                  </ol>
+                )}
               </details>
             ))}
           </div>

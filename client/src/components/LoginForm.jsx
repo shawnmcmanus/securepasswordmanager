@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getApiUrl } from "../utils/api";
@@ -6,23 +6,26 @@ import { deriveKeys } from "../utils/kdf";
 import styles from "../styles/LoginForm.module.css";
 import { argon2id } from "hash-wasm";
 import { encode, decode } from "base64-arraybuffer";
+import { useForm } from "react-hook-form";
 
 function LoginForm() {
   const { setAuth } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [otp, setOtp] = useState("");
   const [userId, setUserId] = useState(null);
   const [verifyMfa, setVerifyMfa] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm();
+
   const API_BASE_URL = getApiUrl();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (data) => {
     setLoading(true);
     setError("");
 
@@ -32,7 +35,7 @@ function LoginForm() {
         const saltRes = await fetch(`${API_BASE_URL}/api/auth/salt`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
+          body: JSON.stringify({ email: data.email }),
         });
 
         if (!saltRes.ok) {
@@ -40,18 +43,25 @@ function LoginForm() {
           return;
         }
 
-        const { password_salt, kdf_iterations, kdf_memory } = await saltRes.json();
+        const { password_salt, kdf_iterations, kdf_memory } =
+          await saltRes.json();
 
         // Step 2: derive auth_key and encrypt_key client-side using master password + salt
-        const { authKey, encryptKey } = await deriveKeys(password, password_salt, {
-          iterations: kdf_iterations,
-          memory: kdf_memory,
-          parallelism: 4,
-          hashLength: 64,
-        });
+        const { authKey, encryptKey } = await deriveKeys(
+          data.password,
+          password_salt,
+          {
+            iterations: kdf_iterations,
+            memory: kdf_memory,
+            parallelism: 4,
+            hashLength: 64,
+          },
+        );
 
         // Store encrypt_key in sessionStorage for vault use — never sent to server
-        const encryptKeyBytes = new Uint8Array(encryptKey.match(/.{2}/g).map(b => parseInt(b, 16)));
+        const encryptKeyBytes = new Uint8Array(
+          encryptKey.match(/.{2}/g).map((b) => parseInt(b, 16)),
+        );
         sessionStorage.setItem("encryptionKey", encode(encryptKeyBytes.buffer));
 
         // Step 3: send auth_key to server — master password never leaves the client
@@ -59,19 +69,18 @@ function LoginForm() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ email, auth_key: authKey }),
+          body: JSON.stringify({ email: data.email, auth_key: authKey }),
         });
 
-        const data = await res.json();
+        const loginData = await res.json();
 
         if (!res.ok) {
-          setError(data.detail || "Incorrect email or password");
+          setError(loginData.detail || "Incorrect email or password");
           return;
         }
 
-        setUserId(data.user_id);
+        setUserId(loginData.user_id);
         setVerifyMfa(true);
-        setPassword("");
         return;
       }
 
@@ -80,18 +89,17 @@ function LoginForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ user_id: userId, otp }),
+        body: JSON.stringify({ user_id: userId, otp: data.otp }),
       });
 
-      const data = await res.json();
+      const mfaData = await res.json();
 
       if (!res.ok) {
-        setError(data.detail || "Invalid OTP");
-        setOtp("");
+        setError(mfaData.detail || "Invalid OTP");
         return;
       }
 
-      const accessToken = data.access_token;
+      const accessToken = mfaData.access_token;
 
       const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
         method: "GET",
@@ -111,40 +119,56 @@ function LoginForm() {
 
       setAuth(meUser, accessToken);
       setVerifyMfa(false);
-      setOtp("");
       navigate("/vault");
     } catch (err) {
-      setError("Something went wrong. Please try again.");
-      console.error(err);
+      setError(err.message || "Login failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className={styles.loginForm}>
+    <form onSubmit={handleSubmit(onSubmit)} className={styles.loginForm}>
       {!verifyMfa && (
         <>
           <div className={styles.formGroup}>
-            <label>Email Address</label>
+            <label htmlFor="email">
+              Email Address <span className={styles.required}>*</span>
+            </label>
             <input
+              id="email"
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
               placeholder="you@example.com"
+              {...register("email", { required: "Email is required" })}
+              className={`${styles.input} ${
+                errors.email ? styles.inputError : ""
+              }`}
+              autoFocus
             />
+            {errors.email && (
+              <p className={styles.errorMessage}>{errors.email.message}</p>
+            )}
           </div>
 
           <div className={styles.formGroup}>
-            <label>Password</label>
+            <label htmlFor="password">
+              Password <span className={styles.required}>*</span>
+            </label>
             <div className={styles.passwordInputWrapper}>
               <input
+                id="password"
                 type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
                 placeholder="Enter your password"
+                {...register("password", {
+                  required: "Password is required",
+                  minLength: {
+                    value: 8,
+                    message: "Password must be at least 8 characters",
+                  },
+                })}
+                className={`${styles.input} ${
+                  errors.password ? styles.inputError : ""
+                }`}
               />
               <button
                 type="button"
@@ -154,20 +178,31 @@ function LoginForm() {
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
+            {errors.password && (
+              <p className={styles.errorMessage}>{errors.password.message}</p>
+            )}
           </div>
         </>
       )}
 
       {verifyMfa && (
         <div className={styles.formGroup}>
-          <label>Enter 6-Digit Code</label>
+          <label htmlFor="otp">
+            Enter 6-Digit Code <span className={styles.required}>*</span>
+          </label>
           <input
+            id="otp"
             type="text"
-            value={otp}
-            onChange={(e) => setOtp(e.target.value)}
             placeholder="123456"
-            required
+            {...register("otp", {
+              required: "One-time password is required",
+              pattern: { value: /^\d{6}$/, message: "OTP must be 6 digits" },
+            })}
+            className={`${styles.input} ${errors.otp ? styles.inputError : ""}`}
           />
+          {errors.otp && (
+            <p className={styles.errorMessage}>{errors.otp.message}</p>
+          )}
         </div>
       )}
 
