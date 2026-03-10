@@ -12,24 +12,10 @@ import os
 import base64
 import secrets
 from argon2 import PasswordHasher
-from app.routers import mfa
 
 app = FastAPI()
 
 origins = os.getenv("CORS_ORIGINS", "").split(",")
-
-ph = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
-
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-
-# Can either be kept or deleted and imported from a separate
-# 'create_tables' file
-Base.metadata.create_all(bind=engine)
-
 
 app.add_middleware(
     CORSMiddleware,
@@ -39,10 +25,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+ph = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4)
+
+Base.metadata.create_all(bind=engine)
+
 app.include_router(auth.router, prefix="/api")
 app.include_router(mfa.router, prefix="/api")
 app.include_router(vault_items.router, prefix="/api")
 
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 class UserCreate(BaseModel):
     email: str
